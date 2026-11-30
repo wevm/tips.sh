@@ -206,10 +206,80 @@ function textOf(node: Element, skipCode = false): string {
   return text
 }
 
+/** Inline elements whose words can pair up. Code, maths and TIP references stay whole. */
+const pairable = new Set(['strong', 'em', 'b', 'i', 'a', 'del', 's'])
+
+/**
+ * Wraps a short label's words in pairs (`span.pair`), so the stylesheet can
+ * hold each pair on one line and the label breaks at most every two words.
+ */
+function pairWords(node: Element) {
+  node.children = node.children.flatMap((child): ElementContent[] => {
+    if (child.type === 'element') {
+      if (pairable.has(child.tagName)) pairWords(child)
+      return [child]
+    }
+    if (child.type !== 'text') return [child]
+    const tokens = (child as Text).value.split(/(\s+)/)
+    const out: ElementContent[] = []
+    for (let i = 0; i < tokens.length; i++) {
+      const word = tokens[i]
+      if (!word) continue
+      const space = tokens[i + 1]
+      const next = tokens[i + 2]
+      if (!/\s/.test(word) && space && next) {
+        out.push({
+          type: 'element',
+          tagName: 'span',
+          properties: { className: ['pair'] },
+          children: [{ type: 'text', value: word + space + next }],
+        })
+        i += 2
+      } else out.push({ type: 'text', value: word })
+    }
+    return out
+  })
+}
+
+/**
+ * Where code in a cell of running words may break, as the contents rail
+ * breaks names: after an underscore or a dot inside a name, and before an
+ * inner capital in a name of 20 characters or more. Elsewhere it breaks only
+ * where it must.
+ */
+function codeJoints(text: string): string[] {
+  return text
+    .split(/(?<=[A-Za-z0-9]_)(?=[A-Za-z0-9])|(?<=[A-Za-z]\.)(?=[A-Za-z])/)
+    .flatMap((part) =>
+      part.replace(/\w{20,}/g, (run) => run.replace(/(?<=[a-z0-9])(?=[A-Z])/g, '\0')).split('\0'),
+    )
+}
+
+/** Puts a `<wbr>` at each joint of the code inside `cell`. */
+function breakCode(cell: Element) {
+  for (const child of cell.children) {
+    if (child.type !== 'element') continue
+    if (child.tagName !== 'code') {
+      breakCode(child)
+      continue
+    }
+    child.children = child.children.flatMap((part): ElementContent[] => {
+      if (part.type !== 'text') return [part]
+      return codeJoints((part as Text).value).flatMap((piece, i): ElementContent[] =>
+        i
+          ? [{ type: 'element', tagName: 'wbr', properties: {}, children: [] }, { type: 'text', value: piece }]
+          : [{ type: 'text', value: piece }],
+      )
+    })
+  }
+}
+
 /**
  * Wraps each table in a region that scrolls sideways and takes keyboard
  * focus, named by its header cells. A cell of running words (24 characters
- * or more outside code) is marked, so the table can let it wrap.
+ * or more outside code) is marked, so the table can let it wrap, and its code
+ * gets joints to break at; the words of a shorter label or header are paired,
+ * so it breaks at most every two.
  */
 function rehypeTableScroll() {
   return async (tree: import('hast').Root) => {
@@ -218,12 +288,16 @@ function rehypeTableScroll() {
       if (node.tagName !== 'table' || !parent || typeof index !== 'number') return
       const headers: string[] = []
       visit(node, 'element', (cell: Element) => {
+        if (cell.tagName !== 'th' && cell.tagName !== 'td') return
         if (cell.tagName === 'th') {
           const text = textOf(cell).replace(/\s+/g, ' ').trim()
           if (text) headers.push(text)
-        } else if (cell.tagName === 'td' && textOf(cell, true).trim().length >= 24) {
-          cell.properties = { ...cell.properties, dataWrap: '' }
         }
+        const words = textOf(cell, true).trim()
+        if (cell.tagName === 'td' && words.length >= 24) {
+          cell.properties = { ...cell.properties, dataWrap: '' }
+          breakCode(cell)
+        } else if (words.length < 24 && /\s/.test(words)) pairWords(cell)
       })
       ;(parent.children as ElementContent[])[index] = {
         type: 'element',

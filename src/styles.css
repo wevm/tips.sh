@@ -251,10 +251,13 @@
 
   /* This site's compositions. */
   --tip-header-height: calc(var(--tds-spacing-64) + var(--tds-spacing-8));
-  /* How far a box's padding and the text's marks hang before the text's
-     edge: the gutter from 768, the margin on a phone (a full bleed). */
-  --tip-hang: var(--tds-page-margin);
-  /* A table cell of running words never narrows below this. */
+  /* How far a box's padding hangs past the text's edge: half the margin on
+     each side on a phone, the gutter before the text from 768. The text's
+     marks set their own offsets. */
+  --tip-hang: calc(var(--tds-page-margin) / 2);
+  /* The narrowest a table cell of running words gets, its end padding
+     included: 144 on a phone, 128 from 768, so a table on the 600 measure
+     fits four such columns. */
   --tip-cell-min: calc(var(--tds-spacing-48) * 3);
 }
 
@@ -276,6 +279,7 @@
     --tds-page-gutter: 24px;
     --tds-page-columns: 6;
     --tip-hang: var(--tds-page-gutter);
+    --tip-cell-min: calc(var(--tds-spacing-64) * 2);
   }
 }
 
@@ -368,6 +372,10 @@ html {
   -moz-osx-font-smoothing: grayscale;
   text-size-adjust: 100%;
   interpolate-size: allow-keywords;
+  /* Scrolling a focused box into view stops 16 short of the screen's
+     edges, so a ring drawn outside the box stays whole. Anchors take the 16
+     back out of their own margin. */
+  scroll-padding-block: var(--tds-spacing-16);
 }
 
 /* clip, not hidden, and on body only: hidden would make a scroll container
@@ -1273,8 +1281,11 @@ a {
 /* ── Text ───────────────────────────────────────────────────────────────── */
 /* DS Marketing's ArticleBody: each block asks for space and neighbours take
    the larger ask; anything under a heading takes the tight gap. Running
-   text holds the 600 measure; code, tables, diagrams and rules take the
-   whole text column, up to Container 1000. */
+   text, tables and diagrams hold the 600 measure (a table whose cells
+   can't fit widens toward the column before it scrolls); code and rules
+   take the whole text column, up to Container 1000. Boxes and scrollers
+   hang their padding past the text's edge, so what they hold starts on
+   it. */
 
 .tip-body {
   --space-heading: var(--tds-section-sm);
@@ -1295,7 +1306,7 @@ a {
   margin-block: var(--space-feature);
 }
 
-.tip-body > :is(.code-block, .table-scroll, .mermaid-rendered, hr, h2[data-part]) {
+.tip-body > :is(.code-block, hr, h2[data-part]) {
   max-inline-size: none;
 }
 
@@ -1335,8 +1346,9 @@ a {
   display: none;
 }
 
+/* Less the root's 16 of scroll padding, so a jump lands section XS clear. */
 .tip-body [id] {
-  scroll-margin-block-start: var(--tds-section-xs);
+  scroll-margin-block-start: calc(var(--tds-section-xs) - var(--tds-spacing-16));
 }
 
 /* A part (the text's own top level: Specification, Invariants) opens on a
@@ -1629,23 +1641,21 @@ a {
 }
 
 /* Tables: Body B2 rows ruled by hairlines, the header in Demi ink with no
-   line over it. The scroll region hangs one gutter before the text, so the
-   table rests on the text's edge and scrolled cells pass into the gutter. */
-.tip-body .table-scroll {
-  scroll-margin-block-start: var(--tds-section-xs);
-}
-
+   line over it. The scroll region hangs before the text (a gutter, half the
+   margin on a phone), so the table rests on the text's edge and scrolled
+   cells pass into the hang. Focused, it scrolls in clear of the window's
+   edge by the root's scroll padding. */
 .tip-body .table-scroll:focus-visible {
   mask-image: none;
   outline-offset: var(--tds-spacing-8);
 }
 
 .tip-body table {
-  /* As wide as its cells ask, at least the text's measure, at most the
-     column: a narrow table sits on the measure, a wide one takes the column
-     and wraps before it scrolls. */
+  /* As wide as its cells ask and never narrower than the measure it sits
+     on; one whose cells ask for more scrolls (from 768 it first widens
+     toward the column). */
   inline-size: auto;
-  min-inline-size: min(100%, var(--tds-max-600));
+  min-inline-size: 100%;
   border-collapse: collapse;
   font: var(--tds-font-b2);
   letter-spacing: var(--tds-tracking-b2);
@@ -1702,7 +1712,7 @@ a {
   overflow-wrap: anywhere;
 }
 
-/* A table with running words takes the whole column, so its words get the
+/* A table with running words takes the whole measure, so its words get the
    room before anything scrolls. */
 .tip-body table:has(td[data-wrap]) {
   inline-size: 100%;
@@ -1788,6 +1798,8 @@ a {
 .tip-body .mermaid-rendered {
   --corner-radius: var(--tds-radius-sm);
   --tip-diagram-ground: var(--tds-surface-grey);
+  --tip-diagram-glyph: var(--tds-color-content-secondary);
+  position: relative;
   display: flex;
   justify-content: center;
   overflow-x: auto;
@@ -1809,6 +1821,11 @@ a {
 @media (hover: hover) and (pointer: fine) {
   .tip-body .mermaid-rendered:hover {
     --tip-diagram-ground: color-mix(in srgb, var(--tds-neutral-black) 8%, var(--tds-neutral-004));
+    --tip-diagram-glyph: var(--tds-color-content-primary);
+    transition-duration: var(--tds-duration-hover-in);
+  }
+
+  .tip-body .mermaid-rendered:hover::after {
     transition-duration: var(--tds-duration-hover-in);
   }
 }
@@ -1822,6 +1839,23 @@ a {
   max-inline-size: 100%;
   block-size: auto;
   pointer-events: none;
+}
+
+/* From 768 the box shows the zoom it opens: Tempo Icons' maximize glyph at
+   56% black, in its top corner inside the padding, ink on hover. The box
+   stays the click target, and the hidden button keeps Enter and Space. */
+.tip-body .mermaid-rendered::after {
+  content: '';
+  position: absolute;
+  inset-block-start: var(--tds-spacing-8);
+  inset-inline-end: var(--tds-spacing-8);
+  inline-size: var(--tds-icon-sm);
+  block-size: var(--tds-icon-sm);
+  background-color: var(--tip-diagram-glyph);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6.884 9.242C7.225 9.583 7.225 9.636 6.884 9.977L3.654 13.208L3.292 13.456C3.199 13.52 3.211 13.549 3.322 13.528L3.754 13.448L5.335 13.448C5.817 13.448 5.855 13.486 5.855 13.968L5.855 14.115C5.855 14.598 5.817 14.635 5.335 14.635L2.173 14.635C1.777 14.635 1.579 14.635 1.456 14.512C1.333 14.389 1.333 14.191 1.333 13.795L1.333 10.665C1.333 10.183 1.371 10.145 1.853 10.145L2.063 10.145C2.546 10.145 2.583 10.183 2.583 10.665L2.583 12.215L2.503 12.647C2.482 12.758 2.511 12.77 2.575 12.677L2.824 12.314L6.023 9.116C6.364 8.775 6.417 8.775 6.758 9.116L6.884 9.242ZM9.116 6.758C8.775 6.417 8.775 6.364 9.116 6.023L12.346 2.792L12.708 2.544C12.801 2.48 12.789 2.451 12.678 2.472L12.246 2.552L10.665 2.552C10.183 2.552 10.145 2.514 10.145 2.032L10.145 1.885C10.145 1.402 10.183 1.365 10.665 1.365L13.827 1.365C14.223 1.365 14.421 1.365 14.544 1.488C14.667 1.611 14.667 1.809 14.667 2.205L14.667 5.335C14.667 5.817 14.629 5.855 14.147 5.855L13.937 5.855C13.454 5.855 13.417 5.817 13.417 5.335L13.417 3.785L13.497 3.353C13.518 3.242 13.489 3.23 13.425 3.323L13.176 3.686L9.977 6.884C9.636 7.225 9.583 7.225 9.242 6.884L9.116 6.758Z'/%3E%3C/svg%3E")
+    center / var(--tds-icon-sm) no-repeat;
+  pointer-events: none;
+  transition: background-color var(--tds-duration-hover-out) var(--tds-ease-standard);
 }
 
 .ondine {
@@ -2036,34 +2070,37 @@ a {
     padding-block-end: var(--tds-spacing-24);
   }
 
-  /* Code keeps its rounded box, half the margin in from the screen's edges,
-     at the xs corner its 12 of padding allows; its text stays on the
-     margin. Diagrams and wide tables run to the edges, their contents on
-     the margin. */
-  .tip-body > .code-block {
+  /* Code and diagrams keep their rounded boxes half the margin in from the
+     screen's edges, at the xs corner their 12 of padding allows; what they
+     hold stays on the margin. A table scrolls in the same band, its cells
+     starting on the margin. Tables and diagrams stop at the measure, the
+     band's padding on top of the 600. */
+  .tip-body > :is(.code-block, .mermaid-rendered, .table-scroll) {
+    margin-inline: calc(var(--tip-hang) * -1);
+  }
+
+  .tip-body > :is(.mermaid-rendered, .table-scroll) {
+    max-inline-size: calc(var(--tds-max-600) + var(--tip-hang) * 2);
+  }
+
+  .tip-body > :is(.code-block, .mermaid-rendered) {
     --corner-radius: var(--tds-radius-xs);
-    margin-inline: calc(var(--tds-page-margin) / -2);
   }
 
-  .tip-body > .code-block > pre {
-    padding-inline: calc(var(--tds-page-margin) / 2);
+  .tip-body > .code-block > pre,
+  .tip-body > :is(.mermaid-rendered, .table-scroll) {
+    padding-inline: var(--tip-hang);
   }
 
-  .tip-body > .mermaid-rendered {
-    margin-inline: calc(var(--tds-page-margin) * -1);
-    border-radius: 0;
-    padding-inline: var(--tds-page-margin);
+  /* The band's padding keeps resting cells clear of a table's ring. */
+  .tip-body > .table-scroll:focus-visible {
+    outline-offset: var(--tds-ring-offset);
   }
 
-  .tip-body > .table-scroll {
-    margin-inline: calc(var(--tds-page-margin) * -1);
-    padding-inline: var(--tds-page-margin);
-  }
-
-  /* A box that runs to the screen's edges draws its ring inside them. */
-  .tip-body > .table-scroll:focus-visible,
-  .tip-body > .mermaid-rendered:has(> .mermaid-expand:focus-visible) {
-    outline-offset: calc((var(--tds-ring-width) + var(--tds-ring-offset)) * -1);
+  /* No zoom glyph on a phone: its 12 of padding leaves the glyph no room
+     beside the drawing. */
+  .tip-body .mermaid-rendered::after {
+    content: none;
   }
 
   /* A long list's numbers keep 8 clear of the text. */
@@ -2073,6 +2110,23 @@ a {
 
   .tip-body ol:has(> li:nth-child(10)) > li::before {
     inset-inline-end: calc(100% - var(--tds-spacing-24));
+  }
+}
+
+/* ── 648 to 768 ───────────────────────────────────────────────────────── */
+
+/* Where the column runs wider than the measure, a table whose cells can't
+   fit 600 widens toward it before it scrolls, as from 768. */
+@media (648px <= width < 768px) {
+  .tip-body > .table-scroll {
+    inline-size: fit-content;
+    max-inline-size: calc(100% + var(--tip-hang) * 2);
+  }
+
+  .tip-body > .table-scroll > table,
+  .tip-body > .table-scroll > table:has(td[data-wrap]) {
+    inline-size: var(--tds-max-600);
+    min-inline-size: 0;
   }
 }
 
@@ -2151,6 +2205,36 @@ a {
   .tip-body > .mermaid-rendered,
   .tip-body > .table-scroll {
     padding-inline-start: var(--tip-hang);
+  }
+
+  /* A diagram's box hangs a gutter past both edges of the measure, so its
+     drawing fills the 600, centred on the text. */
+  .tip-body > .mermaid-rendered {
+    max-inline-size: calc(var(--tds-max-600) + var(--tip-hang) * 2);
+    padding-inline-end: var(--tip-hang);
+  }
+
+  /* A table sits on the measure. One whose cells can't fit, like long
+     hashes or paths in code, widens only as far as they need, up to the
+     column, and scrolls past that, so no column hides at rest. The 4 of end
+     padding holds the rounded end a wrapped code chip can push past the
+     table's edge. */
+  .tip-body > .table-scroll {
+    inline-size: fit-content;
+    max-inline-size: calc(100% + var(--tip-hang));
+    padding-inline-end: var(--tds-spacing-4);
+  }
+
+  .tip-body > .table-scroll > table,
+  .tip-body > .table-scroll > table:has(td[data-wrap]) {
+    inline-size: var(--tds-max-600);
+    min-inline-size: 0;
+  }
+
+  /* A short label or header holds its words in pairs, so a column squeezed
+     by running words beside it still reads two words a line. */
+  .tip-body table .pair {
+    white-space: nowrap;
   }
 
   /* Marks hang in the gutter: bullets 16 out, numbers 8, the quote's rule 14. */
@@ -2389,7 +2473,8 @@ a {
   }
 
   .toc-compact > summary::after,
-  .filters-toggle::after {
+  .filters-toggle::after,
+  .tip-body .mermaid-rendered::after {
     forced-color-adjust: none;
     background: CanvasText;
   }

@@ -116,6 +116,32 @@ describe('render', () => {
     expect(html).not.toMatch(/<td data-wrap=""><code>a<\/code>/)
   })
 
+  it('gives code in cells of running words joints to break at', async () => {
+    const html = await render(
+      '| Check |\n| --- |\n| Weight at least `cancel_threshold`, set by `Capability.PausePortal` through `verifyConfigurableAccount`, never `_confirm`, `claimRefund` or `1.5` |',
+    )
+
+    expect(html).toContain('<code>cancel_<wbr>threshold</code>')
+    expect(html).toContain('<code>Capability.<wbr>PausePortal</code>')
+    expect(html).toContain('<code>verify<wbr>Configurable<wbr>Account</code>')
+    expect(html).toContain('<code>_confirm</code>')
+    expect(html).toContain('<code>claimRefund</code>')
+    expect(html).toContain('<code>1.5</code>')
+  })
+
+  it('pairs the words of short labels and headers', async () => {
+    const html = await render(
+      '| Actor role | Value |\n| --- | --- |\n| Node operator | `set_fee` and more |\n| Any caller of | 0x01 |',
+    )
+
+    expect(html).toContain('<th><span class="pair">Actor role</span></th>')
+    expect(html).toContain('<th>Value</th>')
+    expect(html).toContain('<td><span class="pair">Node operator</span></td>')
+    expect(html).toContain('<td><code>set_fee</code> <span class="pair">and more</span></td>')
+    expect(html).toContain('<td><span class="pair">Any caller</span> of</td>')
+    expect(html).toContain('<td>0x01</td>')
+  })
+
   it('wraps code in a box and names its scroller', async () => {
     const html = await render('```rust\nfn main() {}\n```')
 
