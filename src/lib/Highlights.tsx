@@ -77,7 +77,8 @@ export function Highlights({ targetSelector }: { targetSelector: string }) {
     if (rect.width === 0 && rect.height === 0) return
     didScrollRef.current = true
     const top = window.scrollY + rect.top - window.innerHeight / 3
-    window.scrollTo({ top, behavior: 'smooth' })
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.scrollTo({ top, behavior: reduce ? 'instant' : 'smooth' })
   }, [ranges, targetSelector])
 
   // Toggle highlight on selection commit.
