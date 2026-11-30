@@ -1,8 +1,10 @@
 import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
-import { Footer, Nav } from '@tempoxyz/ds/marketing'
+import { Link } from '@tanstack/react-router'
+import { Footer } from '@tempoxyz/ds/marketing'
 import { NuqsAdapter } from 'nuqs/adapters/tanstack-router'
 import { lazy, Suspense } from 'react'
 
+import { ArrowUpRight, Wordmark } from '#/lib/Brand'
 import { RouterLink } from '#/lib/RouterLink'
 import appCss from '../styles.css?url'
 
@@ -49,18 +51,10 @@ export const Route = createRootRoute({
 function RootComponent() {
   return (
     <NuqsAdapter>
-      <Nav
-        action={{ href: tipsRepo, label: 'Propose a TIP' }}
-        fixed
-        home="Tempo TIPs home"
-        links={[
-          { href: '/', label: 'Proposals' },
-          { href: 'https://tempo.xyz/developers', label: 'Developers' },
-          { href: 'https://github.com/tempoxyz/tempo', label: 'GitHub' },
-        ]}
-        render={<RouterLink />}
-        skipTo="#content"
-      />
+      <a className="skip-link" href="#content">
+        Skip to content
+      </a>
+      <SiteHeader />
       <Outlet />
       <Footer
         groups={[
@@ -96,6 +90,24 @@ function RootComponent() {
         ]}
       />
     </NuqsAdapter>
+  )
+}
+
+function SiteHeader() {
+  return (
+    <header className="page site-header">
+      <Link to="/" className="site-brand" aria-label="Tempo TIPs">
+        <Wordmark className="site-wordmark" />
+        <span className="site-brand-rule" aria-hidden="true" />
+        <span aria-hidden="true">TIPs</span>
+      </Link>
+      <nav className="site-nav" aria-label="Site">
+        <a className="site-nav-link" href={tipsRepo} target="_blank" rel="noopener noreferrer">
+          GitHub
+          <ArrowUpRight />
+        </a>
+      </nav>
+    </header>
   )
 }
 

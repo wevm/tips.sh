@@ -113,6 +113,7 @@ function TipPage() {
       <article>
         <ArticleHero
           align="start"
+          className="tip-hero"
           eyebrow={
             <span className="tip-eyebrow">
               <span aria-hidden="true">
