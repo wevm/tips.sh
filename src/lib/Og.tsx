@@ -1,114 +1,78 @@
-/** OG image components — business card style. */
+/**
+ * OG cards: the title card on the page's grey. A Pilat Book title, centred
+ * in a 560 column, steps down from 64 to 56 to 48 to stay within three
+ * lines; a TIP's number sits above it in mono.
+ */
 
-export function OgIndex() {
+const ground = '#f5f5f5'
+const ink = '#000000'
+const grey = 'rgba(0, 0, 0, 0.56)'
+const column = 560
+const steps = [64, 56, 48]
+
+/** Pilat Book sets about 2.35 characters per em, less a margin for word breaks. */
+function titleSize(text: string) {
+  for (const size of steps) {
+    const perLine = (column / size) * 2.35 * 0.88
+    if (Math.ceil(text.length / perLine) <= 3) return size
+  }
+  return steps[steps.length - 1]
+}
+
+function Card({ label, title }: { label?: string; title: string }) {
+  const size = titleSize(title)
   return (
     <div
       style={{
         display: 'flex',
         flexDirection: 'column',
-        justifyContent: 'center',
         alignItems: 'center',
-        textAlign: 'center',
+        justifyContent: 'center',
         width: '100%',
         height: '100%',
-        background: '#fdfdfd',
-        padding: '64px 72px',
-        fontFamily: 'CMU Serif',
+        background: ground,
+        color: ink,
       }}
     >
+      {label && (
+        <div
+          style={{
+            display: 'flex',
+            marginBottom: 24,
+            color: grey,
+            fontFamily: 'Tempo JetBrains Mono',
+            fontWeight: 400,
+            fontSize: 24,
+            lineHeight: 1,
+            letterSpacing: '0.02em',
+          }}
+        >
+          {label}
+        </div>
+      )}
       <div
         style={{
-          fontSize: '56px',
-          fontWeight: 700,
-          color: '#111',
-          lineHeight: 1.2,
+          width: column,
+          textAlign: 'center',
+          fontFamily: 'Pilat',
+          fontWeight: 500,
+          fontSize: size,
+          lineHeight: 1.05,
+          letterSpacing: '-0.02em',
+          textWrap: 'balance',
+          lineClamp: 3,
         }}
       >
-        Tempo Improvement Proposals
-      </div>
-
-      <div
-        style={{
-          display: 'flex',
-          marginTop: '32px',
-          fontSize: '24px',
-          color: '#555',
-          lineHeight: 1.5,
-          maxWidth: '800px',
-        }}
-      >
-        Specifications defining protocol changes and enhancements to the Tempo blockchain.
+        {title}
       </div>
     </div>
   )
 }
 
-export function OgCard({
-  number,
-  title,
-  authors,
-}: {
-  number: string
-  title: string
-  authors: string
-}) {
-  return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'center',
-        alignItems: 'center',
-        textAlign: 'center',
-        width: '100%',
-        height: '100%',
-        background: '#fdfdfd',
-        padding: '64px 72px',
-        fontFamily: 'CMU Serif',
-      }}
-    >
-      <div
-        style={{
-          position: 'absolute',
-          top: '48px',
-          left: 0,
-          right: 0,
-          display: 'flex',
-          justifyContent: 'center',
-          color: '#555',
-          fontSize: '26px',
-          letterSpacing: '0.03em',
-        }}
-      >
-        Tempo Improvement Proposals
-      </div>
+export function OgIndex() {
+  return <Card title="Tempo Improvement Proposals" />
+}
 
-      <div
-        style={{
-          fontSize: '52px',
-          fontWeight: 700,
-          color: '#111',
-          lineHeight: 1.2,
-          textAlign: 'center',
-          maxWidth: '100%',
-        }}
-      >
-        TIP-{number}: {title}
-      </div>
-
-      {authors && (
-        <div
-          style={{
-            display: 'flex',
-            marginTop: '32px',
-            fontSize: '22px',
-            color: '#555',
-            fontStyle: 'italic',
-          }}
-        >
-          {authors}
-        </div>
-      )}
-    </div>
-  )
+export function OgCard({ number, title }: { number: string; title: string }) {
+  return <Card label={`TIP-${number}`} title={title} />
 }
