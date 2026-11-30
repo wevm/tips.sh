@@ -58,8 +58,69 @@ describe('render', () => {
   it('compiles mermaid fences to inline SVG', async () => {
     const html = await render('```mermaid\nflowchart LR\n  A --> B\n```')
 
-    expect(html).toContain('<div class="mermaid-rendered" title="Click to expand"><svg')
+    expect(html).toContain(
+      '<div class="mermaid-rendered" tabindex="-1" title="Click to expand"><button type="button" class="sr-only mermaid-expand" aria-label="Expand diagram"></button><svg',
+    )
     expect(html).toContain('ondine-flowchart')
+  })
+
+  it('parses a heading on the line after a lone <br>', async () => {
+    const html = await render('Text\n\n<br>\n## Alternatives Considered\n\nMore')
+
+    expect(html).toContain('<h2 id="alternatives-considered"')
+    expect(html).not.toContain('## Alternatives Considered')
+  })
+
+  it('leaves <br> lines inside fenced code alone', async () => {
+    const html = await render('```html\n<br>\n## Not a heading\n```')
+    const code = html.replace(/<[^>]+>/g, '').replace(/&#x3C;/g, '<')
+
+    expect(code).toContain('<br>\n## Not a heading')
+  })
+
+  it('turns the text’s own # headings into parts, a level above the sections under them', async () => {
+    const html = await render(
+      '## Abstract\n\nText\n\n# Specification\n\n## Interfaces\n\nMore\n\n### Events\n\nEnd',
+    )
+
+    expect(html).not.toContain('<h1')
+    expect(html).toMatch(/<h2 data-part="" id="specification"/)
+    expect(html).toMatch(/<h2 id="abstract"(?![^>]*aria-level)/)
+    expect(html).toMatch(/<h2 aria-level="3" id="interfaces"/)
+    expect(html).toMatch(/<h3 aria-level="4" id="events"/)
+  })
+
+  it('never skips a heading level under a part', async () => {
+    const html = await render('# Testing\n\n### Coverage\n\nText\n\n#### Cases\n\nMore')
+
+    expect(html).toMatch(/<h3 id="coverage"/)
+    expect(html).toMatch(/<h4 id="cases"/)
+    expect(html).not.toContain('aria-level')
+  })
+
+  it('keeps TIP references whole outside code', async () => {
+    const html = await render('See TIP-20 and TIP-1016-1, but not `TIP-1000`.')
+
+    expect(html).toContain('<span class="tip-ref">TIP-20</span>')
+    expect(html).toContain('<span class="tip-ref">TIP-1016-1</span>')
+    expect(html).toContain('<code>TIP-1000</code>')
+  })
+
+  it('names table regions by their headers and marks cells of running words', async () => {
+    const html = await render(
+      '| Name | Description |\n| --- | --- |\n| `a` | A cell with well over twenty-four characters |',
+    )
+
+    expect(html).toContain('role="region" aria-label="Table: Name, Description" tabindex="0"')
+    expect(html).toMatch(/<td data-wrap="">A cell with well over/)
+    expect(html).not.toMatch(/<td data-wrap=""><code>a<\/code>/)
+  })
+
+  it('wraps code in a box and names its scroller', async () => {
+    const html = await render('```rust\nfn main() {}\n```')
+
+    expect(html).toContain('<div class="code-block"><pre class="shiki css-variables"')
+    expect(html).toMatch(/<pre[^>]*role="group"[^>]*aria-label="Code"/)
   })
 
   it('keeps the source of invalid mermaid fences', async () => {
