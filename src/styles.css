@@ -1460,8 +1460,10 @@ a {
   vertical-align: super;
 }
 
-/* Code in a line: mono in the text's colour, no box. At the B2 size in
-   running text, B3 in a table, the heading's own size in a heading. */
+/* Code in a line: mono in the text's colour on a chip of the marker tint,
+   its 4 corner smoothed like every DS corner. At the B2 size in running
+   text, B3 in a table, the heading's own size in a heading. A chip broken
+   across lines keeps its rounded ends on each line. */
 .tip-body :where(code, kbd, samp) {
   font-family: var(--tds-font-family-mono);
   font-weight: var(--tds-font-weight-regular);
@@ -1469,8 +1471,15 @@ a {
 }
 
 .tip-body :not(pre) > code {
+  --corner-radius: calc(var(--tds-spacing-4) * var(--corner-scale, 1));
+  padding-block: var(--tds-spacing-2);
+  padding-inline: var(--tds-spacing-4);
+  border-radius: var(--corner-radius);
+  background: var(--tds-color-container-marker);
   font-size: var(--tds-type-b2-size);
   overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 .tip-body :is(h2, h3, h4, h5, h6) code {
@@ -1699,14 +1708,15 @@ a {
   inline-size: 100%;
 }
 
-/* Code blocks: DS's surface box at the sm corner, mono 14/20. The box holds
-   still; the pre inside scrolls and fades its cut edge. Its padding hangs
-   before the text's edge, so code starts where the words start. */
+/* Code blocks: a box of the marker tint at the sm corner, smoothed, mono
+   14/20. The box holds still; the pre inside scrolls and fades its cut
+   edge. Its padding hangs before the text's edge, so code starts where the
+   words start. */
 .tip-body .code-block {
   --corner-radius: var(--tds-radius-sm);
   overflow: clip;
   border-radius: var(--corner-radius);
-  background: var(--tds-surface-grey);
+  background: var(--tds-color-container-marker);
 }
 
 .tip-body .code-block:has(> pre:focus-visible) {
@@ -2026,15 +2036,22 @@ a {
     padding-block-end: var(--tds-spacing-24);
   }
 
-  /* Code, diagrams and wide tables run to the screen's edges, their
-     contents on the margin. */
-  .tip-body > :is(.code-block, .mermaid-rendered) {
-    margin-inline: calc(var(--tds-page-margin) * -1);
-    border-radius: 0;
+  /* Code keeps its rounded box, half the margin in from the screen's edges,
+     at the xs corner its 12 of padding allows; its text stays on the
+     margin. Diagrams and wide tables run to the edges, their contents on
+     the margin. */
+  .tip-body > .code-block {
+    --corner-radius: var(--tds-radius-xs);
+    margin-inline: calc(var(--tds-page-margin) / -2);
   }
 
-  .tip-body > .code-block > pre,
+  .tip-body > .code-block > pre {
+    padding-inline: calc(var(--tds-page-margin) / 2);
+  }
+
   .tip-body > .mermaid-rendered {
+    margin-inline: calc(var(--tds-page-margin) * -1);
+    border-radius: 0;
     padding-inline: var(--tds-page-margin);
   }
 
@@ -2044,7 +2061,6 @@ a {
   }
 
   /* A box that runs to the screen's edges draws its ring inside them. */
-  .tip-body > .code-block:has(> pre:focus-visible),
   .tip-body > .table-scroll:focus-visible,
   .tip-body > .mermaid-rendered:has(> .mermaid-expand:focus-visible) {
     outline-offset: calc((var(--tds-ring-width) + var(--tds-ring-offset)) * -1);
