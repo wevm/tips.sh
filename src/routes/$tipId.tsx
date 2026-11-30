@@ -1,10 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { ArticleBody, ArticleHero, ArticleRail, AsideLayout, Link } from '@tempoxyz/ds/marketing'
+import { useMemo, type ReactNode } from 'react'
 import * as Config from '#/lib/Config'
-import { ArrowUpRight, ChevronRight } from '#/lib/Brand'
 import { Highlights } from '#/lib/Highlights'
 import { Mermaid } from '#/lib/Mermaid'
 import { Status, TipNumber, TipRefs, formatDate } from '#/lib/Status'
+import { Page, TipFactLinks, TipFacts } from '#/lib/TipParts'
 import * as Tips from '#/lib/Tips.fns'
 
 export const Route = createFileRoute('/$tipId')({
@@ -74,134 +75,80 @@ export const Route = createFileRoute('/$tipId')({
 function TipPage() {
   const { tip, html } = Route.useLoaderData()
   const headings = useMemo(() => extractHeadings(html), [html])
-  const activeId = useActiveHeading(headings)
-  const hasContents = headings.length >= 2
-  useRailFollows(activeId)
-  // A stable object, so a change of the current section never rewrites the
-  // text (which would drop focus, selection and scroll inside it).
+  // A stable object, so a change elsewhere never rewrites the text (which
+  // would drop focus, selection and scroll inside it).
   const body = useMemo(() => ({ __html: html }), [html])
+  const source = tip.pr
+    ? tip.pr.url
+    : `https://github.com/tempoxyz/tempo/blob/main/tips/tip-${tip.number}.md`
 
-  const links = (
-    <ul className="tip-links">
-      <li>
-        {tip.pr ? (
-          <a href={tip.pr.url} target="_blank" rel="noopener noreferrer">
-            Proposed in PR #{tip.pr.number}
-            <ArrowUpRight />
-          </a>
-        ) : (
-          <a
-            href={`https://github.com/tempoxyz/tempo/blob/main/tips/tip-${tip.number}.md`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            View on GitHub
-            <ArrowUpRight />
-          </a>
-        )}
-      </li>
-      {/* The Markdown route serves numbered TIPs, not suffixed proposals (1016-1). */}
-      {/^\d+$/.test(tip.number) && (
-        <li>
-          <a href={`/${tip.number}.md`}>
-            Markdown
-            <ChevronRight />
-          </a>
-        </li>
-      )}
-    </ul>
-  )
+  type Fact = { label: string; value: ReactNode }
+  const facts = (
+    [
+    tip.authors && { label: 'Authors', value: tip.authors },
+    tip.createdAt && {
+      label: 'Created',
+      value: <time dateTime={tip.createdAt}>{formatDate(tip.createdAt)}</time>,
+    },
+    tip.protocolVersion && { label: 'Protocol version', value: tip.protocolVersion },
+    {
+      label: 'Source',
+      value: (
+        <TipFactLinks>
+          <Link href={source} icon="external" target="_blank" rel="noopener noreferrer">
+            {tip.pr ? `Proposed in PR #${tip.pr.number}` : 'View on GitHub'}
+          </Link>
+          {/* The Markdown route serves numbered TIPs, not suffixed proposals (1016-1). */}
+          {/^\d+$/.test(tip.number) && (
+            <Link href={`/${tip.number}.md`}>Markdown</Link>
+          )}
+        </TipFactLinks>
+      ),
+    },
+    ] as (Fact | '' | undefined)[]
+  ).filter((fact): fact is Fact => !!fact)
 
   return (
-    <main className="page tip" id="content">
+    <Page>
       <article>
-        <header className="page-grid tip-hero">
-          <div className="tip-hero-label">
-            <span className="tip-hero-number" aria-hidden="true">
-              TIP-
-              <TipNumber value={tip.number} />
+        <ArticleHero
+          align="start"
+          eyebrow={
+            <span className="tip-eyebrow">
+              <span aria-hidden="true">
+                TIP-
+                <TipNumber value={tip.number} />
+              </span>
+              <Status status={tip.status} isPr={!!tip.pr} />
             </span>
-            <Status status={tip.status} isPr={!!tip.pr} />
-          </div>
-          <h1 className="tip-title">
-            <span className="sr-only">TIP-{tip.number}: </span>
-            <TipRefs text={tip.title} />
-          </h1>
-          <TipMeta
-            authors={tip.authors}
-            createdAt={tip.createdAt}
-            protocolVersion={tip.protocolVersion}
-            links={links}
-          />
-        </header>
+          }
+          title={
+            <>
+              <span className="sr-only">TIP-{tip.number}: </span>
+              <TipRefs text={tip.title} />
+            </>
+          }
+        >
+          <TipFacts facts={facts} />
+        </ArticleHero>
 
-        <div className="page-grid tip-content">
-          <div className="tip-rail">
-            {hasContents && (
-              <nav className="tip-rail-contents" aria-label="Contents">
-                <p className="toc-heading">Contents</p>
-                <Contents headings={headings} activeId={activeId} />
-              </nav>
-            )}
-          </div>
-
-          <div className="tip-main">
-            {hasContents && (
-              <nav aria-label="Contents" className="toc-compact-nav">
-                <details className="toc-compact">
-                  <summary>Contents</summary>
-                  <Contents headings={headings} activeId={activeId} />
-                </details>
-              </nav>
-            )}
-            <div className="tip-body" dangerouslySetInnerHTML={body} />
-          </div>
-        </div>
+        <AsideLayout
+          aside={
+            <ArticleRail
+              github={source}
+              headings={headings.map((h) => ({ id: h.id, text: <ContentsLabel text={h.text} /> }))}
+              messages={{ contentsHeading: 'Contents', contents: 'Contents', gitHub: 'Source on GitHub' }}
+              title={`TIP-${tip.number}: ${tip.title}`}
+              url={`${Config.baseUrl}/${tip.number}`}
+            />
+          }
+        >
+          <ArticleBody className="tip-body" dangerouslySetInnerHTML={body} />
+        </AsideLayout>
       </article>
       <Highlights targetSelector=".tip-body" />
       <Mermaid targetSelector=".tip-body" />
-    </main>
-  )
-}
-
-function TipMeta({
-  authors,
-  createdAt,
-  protocolVersion,
-  links,
-}: {
-  authors: string
-  createdAt: string
-  protocolVersion: string
-  links: ReactNode
-}) {
-  return (
-    <dl className="tip-meta" aria-label="Proposal details">
-      {authors && (
-        <div className="tip-meta-pair">
-          <dt>Authors</dt>
-          <dd>{authors}</dd>
-        </div>
-      )}
-      {createdAt && (
-        <div className="tip-meta-pair">
-          <dt>Created</dt>
-          <dd>
-            <time dateTime={createdAt}>{formatDate(createdAt)}</time>
-          </dd>
-        </div>
-      )}
-      {protocolVersion && (
-        <div className="tip-meta-pair">
-          <dt>Protocol version</dt>
-          <dd>{protocolVersion}</dd>
-        </div>
-      )}
-      <div className="tip-meta-pair">
-        <dt>Source</dt>
-        <dd>{links}</dd>
-      </div>
-    </dl>
+    </Page>
   )
 }
 
@@ -237,84 +184,6 @@ function extractHeadings(html: string): Heading[] {
     out.push({ id, text, level })
   }
   return out
-}
-
-/** Keeps the current item in view inside the contents rail, scrolling the rail itself, never the window. */
-function useRailFollows(activeId: string | null) {
-  useEffect(() => {
-    if (!activeId) return
-    const rail = document.querySelector<HTMLElement>('.tip-rail')
-    const link = rail?.querySelector<HTMLElement>(`.toc-link[href="#${CSS.escape(activeId)}"]`)
-    if (!rail || !link || rail.scrollHeight <= rail.clientHeight) return
-    // The sticky rail is the link's offset parent.
-    const top = link.offsetTop
-    if (top < rail.scrollTop || top + link.offsetHeight > rail.scrollTop + rail.clientHeight) {
-      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-      rail.scrollTo({ top: top - rail.clientHeight / 3, behavior: reduce ? 'instant' : 'smooth' })
-    }
-  }, [activeId])
-}
-
-/** The heading whose section is in view: the last one above the top of the window. */
-function useActiveHeading(headings: Heading[]) {
-  const [activeId, setActiveId] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (headings.length === 0) return
-
-    const update = () => {
-      const offset = 120
-      // If scrolled to the bottom, activate the last heading
-      const scrollBottom = window.scrollY + window.innerHeight
-      if (scrollBottom >= document.documentElement.scrollHeight - 4) {
-        setActiveId(headings[headings.length - 1].id)
-        return
-      }
-      // Otherwise pick the last heading whose top is above the offset
-      let current: string | null = null
-      for (const h of headings) {
-        const el = document.getElementById(h.id)
-        if (!el) continue
-        if (el.getBoundingClientRect().top - offset <= 0) current = h.id
-        else break
-      }
-      setActiveId(current ?? headings[0].id)
-    }
-
-    update()
-    window.addEventListener('scroll', update, { passive: true })
-    window.addEventListener('resize', update)
-    return () => {
-      window.removeEventListener('scroll', update)
-      window.removeEventListener('resize', update)
-    }
-  }, [headings])
-
-  return activeId
-}
-
-function Contents({ headings, activeId }: { headings: Heading[]; activeId: string | null }) {
-  return (
-    <ol className="toc-list">
-      {headings.map((h) => (
-        <li
-          key={h.id}
-          className="toc-item"
-          data-level={h.level}
-          data-active={activeId === h.id || undefined}
-        >
-          <a
-            className="toc-link"
-            href={`#${h.id}`}
-            aria-current={activeId === h.id ? 'location' : undefined}
-            aria-label={h.text}
-          >
-            <ContentsLabel text={h.text} />
-          </a>
-        </li>
-      ))}
-    </ol>
-  )
 }
 
 /**

@@ -302,9 +302,11 @@ function rehypeTableScroll() {
       ;(parent.children as ElementContent[])[index] = {
         type: 'element',
         tagName: 'div',
+        // DS Marketing's ArticleBody styles a table inside `data-article-table`.
         properties: {
           className: ['table-scroll'],
-          role: 'region',
+          dataArticleTable: '',
+          role: 'group',
           ariaLabel: headers.length ? `Table: ${headers.join(', ')}` : 'Table',
           tabIndex: 0,
         },

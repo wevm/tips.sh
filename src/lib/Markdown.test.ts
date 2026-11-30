@@ -111,7 +111,7 @@ describe('render', () => {
       '| Name | Description |\n| --- | --- |\n| `a` | A cell with well over twenty-four characters |',
     )
 
-    expect(html).toContain('role="region" aria-label="Table: Name, Description" tabindex="0"')
+    expect(html).toContain('data-article-table="" role="group" aria-label="Table: Name, Description" tabindex="0"')
     expect(html).toMatch(/<td data-wrap="">A cell with well over/)
     expect(html).not.toMatch(/<td data-wrap=""><code>a<\/code>/)
   })

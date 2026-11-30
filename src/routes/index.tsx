@@ -1,19 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createFileRoute } from '@tanstack/react-router'
+import { ArticleIndex, Hero, Section } from '@tempoxyz/ds/marketing'
 import { useQueryState, parseAsString } from 'nuqs'
 import * as Tips from '#/lib/Tips.fns'
 import * as Search from '#/lib/Search.fns'
 import * as Config from '#/lib/Config'
-import { SearchIcon } from '#/lib/Brand'
-import {
-  Status,
-  TipNumber,
-  TipRefs,
-  compareStatus,
-  formatDate,
-  statusOf,
-  type Tone,
-} from '#/lib/Status'
+import { RouterLink } from '#/lib/RouterLink'
+import { formatDate, statusOf } from '#/lib/Status'
+import { SearchField } from '#/lib/TipParts'
 import type * as SearchTypes from '#/lib/Search'
 import type * as TipTypes from '#/lib/Tips'
 
@@ -56,228 +50,7 @@ export const Route = createFileRoute('/')({
   component: TipsIndex,
 })
 
-const listId = 'tip-list'
-
-function rowId(number: string) {
-  return `tip-row-${number}`
-}
-
-function SearchBox({
-  value,
-  activeId,
-  onChange,
-  onArrow,
-  onCommit,
-}: {
-  value: string
-  activeId?: string
-  onChange: (v: string) => void
-  onArrow?: (direction: 'up' | 'down') => void
-  onCommit?: () => void
-}) {
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === '/' && !e.metaKey && !e.ctrlKey) {
-        const tag = (e.target as HTMLElement).tagName
-        if (tag === 'INPUT' || tag === 'TEXTAREA') return
-        e.preventDefault()
-        inputRef.current?.focus()
-      }
-      if (e.key === 'Escape') {
-        onChange('')
-        inputRef.current?.blur()
-      }
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [onChange])
-
-  return (
-    <div className="field" role="search">
-      <label className="field-label" htmlFor="tip-search">
-        Search
-      </label>
-      <label className="search">
-        <SearchIcon />
-        <input
-          ref={inputRef}
-          id="tip-search"
-          className="search-input"
-          type="text"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowDown') {
-              e.preventDefault()
-              onArrow?.('down')
-            } else if (e.key === 'ArrowUp') {
-              e.preventDefault()
-              onArrow?.('up')
-            } else if (e.key === 'Enter') {
-              e.preventDefault()
-              onCommit?.()
-            }
-          }}
-          placeholder="Search TIPs"
-          aria-label="Search TIPs"
-          aria-controls={listId}
-          aria-activedescendant={activeId}
-          aria-keyshortcuts="/"
-          autoComplete="off"
-          spellCheck={false}
-        />
-        <kbd className="search-key" aria-hidden="true">
-          /
-        </kbd>
-      </label>
-    </div>
-  )
-}
-
-type Filter = { key: string; label: string; count: number; tone: Tone }
-
-/** A Tab's count. One that changed after the page loaded swaps in; the flag is fixed when it mounts. */
-function FilterCount({ value, swap }: { value: number; swap: boolean }) {
-  const [swapped] = useState(swap)
-  return (
-    <span className="filter-count" data-swap={swapped || undefined}>
-      {value}
-    </span>
-  )
-}
-
-/**
- * The status filters: DS small Tabs, open work then closed work. A second
- * press clears one. On a phone they fold into one row over the list.
- */
-function Filters({
-  filters,
-  value,
-  onChange,
-}: {
-  filters: Filter[]
-  value: string
-  onChange: (key: string) => void
-}) {
-  const [open, setOpen] = useState(false)
-  const previous = useRef<Map<string, number> | null>(null)
-  useEffect(() => {
-    previous.current = new Map(filters.map((f) => [f.key, f.count]))
-  })
-  const selected = filters.find((f) => f.key === value)
-  const groups = [
-    filters.filter((f) => f.tone !== 'closed'),
-    filters.filter((f) => f.tone === 'closed'),
-  ]
-
-  return (
-    <div className="filters" role="group" aria-labelledby="filters-label">
-      <p className="filters-label" id="filters-label">
-        Status
-      </p>
-      <button
-        type="button"
-        className="filters-toggle"
-        aria-expanded={open}
-        aria-controls="filters-list"
-        onClick={() => setOpen(!open)}
-      >
-        <span className="filters-toggle-label">Status</span>
-        {selected && (
-          <span className="filters-toggle-value">
-            <span className="status" data-tone={selected.tone}>
-              {selected.label}
-            </span>
-          </span>
-        )}
-      </button>
-      <div className="filters-list" id="filters-list">
-        {groups.map((group, g) =>
-          group.length ? (
-            <div className="filters-group" key={g}>
-              {group.map((f) => {
-                const pressed = value === f.key
-                const empty = f.count === 0 && !pressed
-                const before = previous.current?.get(f.key)
-                return (
-                  <button
-                    key={f.key}
-                    type="button"
-                    className="filter"
-                    aria-pressed={pressed}
-                    aria-controls={listId}
-                    aria-disabled={empty || undefined}
-                    onClick={() => {
-                      if (!empty) onChange(pressed ? '' : f.key)
-                    }}
-                  >
-                    {f.label}
-                    <FilterCount
-                      key={f.count}
-                      value={f.count}
-                      swap={before !== undefined && before !== f.count}
-                    />
-                  </button>
-                )
-              })}
-            </div>
-          ) : null,
-        )}
-      </div>
-    </div>
-  )
-}
-
-function TipRow({
-  number,
-  title,
-  status,
-  isPr,
-  createdAt,
-  snippet,
-  active,
-}: {
-  number: string
-  title: string
-  status: string
-  isPr?: boolean
-  createdAt?: string
-  snippet?: string
-  active?: boolean
-}) {
-  return (
-    <Link
-      to="/$tipId"
-      params={{ tipId: number }}
-      id={rowId(number)}
-      className="tip-row"
-      data-active={active || undefined}
-      ref={(el) => {
-        if (active && el) el.scrollIntoView({ block: 'nearest' })
-      }}
-    >
-      <span className="tip-row-number">
-        <TipNumber value={number} />
-      </span>
-      <span className="tip-row-title">
-        <TipRefs text={title} />
-      </span>
-      <span className="tip-row-status">
-        <Status status={status} isPr={isPr} />
-      </span>
-      {createdAt && (
-        <time className="tip-row-date" dateTime={createdAt}>
-          {formatDate(createdAt)}
-        </time>
-      )}
-      {snippet && (
-        <p className="tip-row-snippet" dangerouslySetInnerHTML={{ __html: snippetHtml(snippet) }} />
-      )}
-    </Link>
-  )
-}
+const listName = 'tips'
 
 /**
  * A snippet with each TIP reference kept on one line, including one the
@@ -289,36 +62,6 @@ const snippetReference =
 
 function snippetHtml(snippet: string) {
   return snippet.replace(snippetReference, '<span class="tip-ref">$&</span>')
-}
-
-/** The list. Its entering motion is decided once, when it mounts, so only a new set of rows rises in. */
-function TipList({
-  rows,
-  entering,
-  activeIndex,
-}: {
-  rows: Row[]
-  entering: boolean
-  activeIndex: number
-}) {
-  const [rise] = useState(entering)
-  return (
-    <ul className="tip-list" data-entering={rise || undefined}>
-      {rows.map((row, i) => (
-        <li key={row.number} style={{ '--i': Math.min(i, 7) } as CSSProperties}>
-          <TipRow
-            number={row.number}
-            title={row.title}
-            status={row.status}
-            isPr={row.isPr}
-            createdAt={row.createdAt}
-            snippet={row.snippet}
-            active={i === activeIndex}
-          />
-        </li>
-      ))}
-    </ul>
-  )
 }
 
 type Row = {
@@ -335,21 +78,12 @@ function TipsIndex() {
   const [query, setQuery] = useQueryState('q', parseAsString.withDefault(''))
   const [status, setStatus] = useQueryState('status', parseAsString.withDefault(''))
   const [results, setResults] = useState<SearchTypes.Result[] | null>(null)
-  // The query the current results answer; the list remounts when it changes.
-  const [resultsFor, setResultsFor] = useState('')
   const [searching, setSearching] = useState(false)
-  const [activeIndex, setActiveIndex] = useState(-1)
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null)
   const latestRequest = useRef(0)
-  const painted = useRef(false)
-  const navigate = Route.useNavigate()
 
   const trimmed = query.trim()
   const isSearching = trimmed.length > 0
-
-  useEffect(() => {
-    painted.current = true
-  }, [])
 
   const byNumber = useMemo(() => new Map(tips.map((t) => [t.number, t])), [tips])
 
@@ -370,9 +104,12 @@ function TipsIndex() {
     [results, byNumber],
   )
 
+  // Newest first, as a DS index lists its articles.
   const tipRows = useMemo<Row[]>(
     () =>
-      tips.map((t: TipTypes.Summary) => ({
+      [...tips]
+        .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
+        .map((t: TipTypes.Summary) => ({
         number: t.number,
         title: t.title,
         status: t.status,
@@ -382,40 +119,10 @@ function TipsIndex() {
     [tips],
   )
 
-  // Every status keeps its Tab; while searching, the counts follow the results.
-  const filters = useMemo(() => {
-    const counts = new Map<string, Filter>()
-    for (const tip of tips) {
-      const info = statusOf(tip.status, !!tip.pr)
-      if (!counts.has(info.key))
-        counts.set(info.key, { key: info.key, label: info.label, count: 0, tone: info.tone })
-    }
-    const source = isSearching && results ? resultRows : tipRows
-    for (const row of source) {
-      const info = statusOf(row.status, row.isPr)
-      const entry = counts.get(info.key) ?? {
-        key: info.key,
-        label: info.label,
-        count: 0,
-        tone: info.tone,
-      }
-      entry.count += 1
-      counts.set(info.key, entry)
-    }
-    return [...counts.values()].sort((a, b) => compareStatus(a.key, b.key))
-  }, [tips, tipRows, resultRows, isSearching, results])
-
-  // A ?status= key no Tab shows (unknown, or a status only open PRs carry) filters nothing.
-  const activeStatus = filters.some((f) => f.key === status) ? status : ''
-  const matches = (row: Row) => !activeStatus || statusOf(row.status, row.isPr).key === activeStatus
-  const visibleTips = tipRows.filter(matches)
-  const visibleResults = resultRows.filter(matches)
-
   useEffect(() => {
     if (!trimmed) {
       latestRequest.current += 1
       setResults(null)
-      setResultsFor('')
       setSearching(false)
       return
     }
@@ -427,14 +134,9 @@ function TipsIndex() {
       setSearching(true)
       try {
         const r = await Search.query({ data: trimmed })
-        if (request !== latestRequest.current) return
-        setResults(r)
-        setResultsFor(trimmed)
-        setActiveIndex(-1)
+        if (request === latestRequest.current) setResults(r)
       } catch {
-        if (request !== latestRequest.current) return
-        setResults([])
-        setResultsFor(trimmed)
+        if (request === latestRequest.current) setResults([])
       } finally {
         if (request === latestRequest.current) setSearching(false)
       }
@@ -445,90 +147,66 @@ function TipsIndex() {
     }
   }, [trimmed])
 
-  const rows = isSearching ? visibleResults : visibleTips
-  const pending = isSearching && !results
+  const rows = isSearching ? resultRows : tipRows
+  const pending = isSearching && (!results || searching)
+
+  // The index filters by the status's label; the URL keeps its key (?status=draft).
+  const items = rows.map((row) => {
+    const info = statusOf(row.status, row.isPr)
+    return {
+      href: `/${row.number}`,
+      kind: `TIP-${row.number}`,
+      label: info.label,
+      title: row.title,
+      date: row.createdAt ? formatDate(row.createdAt) : undefined,
+      dateTime: row.createdAt?.slice(0, 10),
+      description: row.snippet ? (
+        <span dangerouslySetInnerHTML={{ __html: snippetHtml(row.snippet) }} />
+      ) : undefined,
+    }
+  })
+  const labelOf = new Map<string, string>()
+  const keyOf = new Map<string, string>()
+  for (const tip of tips) {
+    const info = statusOf(tip.status, !!tip.pr)
+    labelOf.set(info.key, info.label)
+    keyOf.set(info.label, info.key)
+  }
+  const value = labelOf.get(status) ?? null
 
   const announcement = isSearching
-    ? pending || searching
+    ? pending
       ? 'Searching…'
-      : visibleResults.length === 0
-        ? 'No results found.'
-        : `${visibleResults.length} ${visibleResults.length === 1 ? 'result' : 'results'}`
-    : `${visibleTips.length} ${visibleTips.length === 1 ? 'TIP' : 'TIPs'}`
-
-  const activeId =
-    isSearching && activeIndex >= 0 && activeIndex < visibleResults.length
-      ? rowId(visibleResults[activeIndex].number)
-      : undefined
-
-  const listKey = `${activeStatus}|${isSearching ? resultsFor : ''}`
+      : `${items.length} ${items.length === 1 ? 'result' : 'results'}`
+    : `${items.length} ${items.length === 1 ? 'TIP' : 'TIPs'}`
 
   return (
-    <main className="page index" id="content">
-      <header className="page-grid index-lead">
-        <div className="index-lead-lines">
-          <h1 className="index-title">Tempo Improvement Proposals</h1>
-          <p className="index-subtitle">
-            A collection of specifications defining protocol changes and enhancements to the Tempo
-            blockchain.
-          </p>
-        </div>
-      </header>
-
-      <div className="page-grid index-body">
-        <div className="index-rail">
-          <SearchBox
-            value={query}
-            activeId={activeId}
-            onChange={setQuery}
-            onArrow={(dir) => {
-              if (!visibleResults.length) return
-              setActiveIndex((prev) => {
-                if (dir === 'down') return prev < visibleResults.length - 1 ? prev + 1 : 0
-                return prev > 0 ? prev - 1 : visibleResults.length - 1
-              })
-            }}
-            onCommit={() => {
-              if (activeIndex >= 0 && activeIndex < visibleResults.length) {
-                navigate({
-                  to: '/$tipId',
-                  params: { tipId: visibleResults[activeIndex].number },
-                })
-              }
-            }}
-          />
-          <Filters
-            filters={filters}
-            value={activeStatus}
-            onChange={(key) => {
-              setStatus(key || null)
-              setActiveIndex(-1)
-            }}
-          />
-        </div>
-
-        <section
-          className="index-list"
-          id={listId}
-          aria-label="List of Tempo Improvement Proposals"
-        >
-          <p className="sr-only" aria-live="polite">
-            {announcement}
-          </p>
-          {pending ? (
-            <p className="tip-list-empty">Searching…</p>
-          ) : isSearching && rows.length === 0 ? (
-            <p className="tip-list-empty">No results found.</p>
-          ) : (
-            <TipList
-              key={listKey}
-              rows={rows}
-              entering={painted.current}
-              activeIndex={isSearching ? activeIndex : -1}
-            />
-          )}
-        </section>
-      </div>
+    <main id="content">
+      <Hero
+        description="A collection of specifications defining protocol changes and enhancements to the Tempo blockchain."
+        form="index"
+        title="Tempo Improvement Proposals"
+      />
+      <Section close aria-labelledby={`${listName}-heading`}>
+        <p className="sr-only" aria-live="polite">
+          {announcement}
+        </p>
+        <ArticleIndex
+          aside={
+            <SearchField value={query} onChange={setQuery} controls={`${listName}-articles`} />
+          }
+          heading={<span id={`${listName}-heading`}>{isSearching ? 'Results' : 'All proposals'}</span>}
+          items={pending ? [] : items}
+          messages={{
+            empty: pending ? 'Searching…' : 'No TIPs found.',
+            filters: 'Filter TIPs by status',
+          }}
+          name={listName}
+          onValueChange={(label) => setStatus(label ? (keyOf.get(label) ?? null) : null)}
+          render={<RouterLink />}
+          value={value}
+        />
+      </Section>
     </main>
   )
 }

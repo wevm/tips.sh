@@ -1,8 +1,9 @@
-import { HeadContent, Link, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
+import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
+import { Footer, Nav } from '@tempoxyz/ds/marketing'
 import { NuqsAdapter } from 'nuqs/adapters/tanstack-router'
 import { lazy, Suspense } from 'react'
 
-import { ArrowUpRight, Wordmark } from '#/lib/Brand'
+import { RouterLink } from '#/lib/RouterLink'
 import appCss from '../styles.css?url'
 
 const DevTools = import.meta.env.DEV
@@ -25,6 +26,9 @@ const DevTools = import.meta.env.DEV
     )
   : null
 
+/** Where TIPs are written and proposed. */
+export const tipsRepo = 'https://github.com/tempoxyz/tempo/tree/main/tips'
+
 export const Route = createRootRoute({
   head: () => ({
     meta: [
@@ -35,13 +39,6 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
-      {
-        rel: 'preload',
-        href: '/fonts/pilat/Pilat-Book.woff2',
-        as: 'font',
-        type: 'font/woff2',
-        crossOrigin: 'anonymous',
-      },
       { rel: 'stylesheet', href: appCss },
     ],
   }),
@@ -52,35 +49,53 @@ export const Route = createRootRoute({
 function RootComponent() {
   return (
     <NuqsAdapter>
-      <a className="skip-link" href="#content">
-        Skip to content
-      </a>
-      <SiteHeader />
+      <Nav
+        action={{ href: tipsRepo, label: 'Propose a TIP' }}
+        fixed
+        home="Tempo TIPs home"
+        links={[
+          { href: '/', label: 'Proposals' },
+          { href: 'https://tempo.xyz/developers', label: 'Developers' },
+          { href: 'https://github.com/tempoxyz/tempo', label: 'GitHub' },
+        ]}
+        render={<RouterLink />}
+        skipTo="#content"
+      />
       <Outlet />
+      <Footer
+        groups={[
+          {
+            title: 'Proposals',
+            links: [
+              { href: '/', label: 'All TIPs' },
+              { href: tipsRepo, label: 'Propose a TIP' },
+            ],
+          },
+          {
+            title: 'Tempo',
+            links: [
+              { href: 'https://tempo.xyz', label: 'Tempo' },
+              { href: 'https://tempo.xyz/developers', label: 'Developers' },
+              { href: 'https://tempo.xyz/blog', label: 'Blog' },
+            ],
+          },
+          {
+            title: 'Source',
+            links: [
+              { href: 'https://github.com/tempoxyz/tempo', label: 'Tempo on GitHub' },
+              { href: 'https://github.com/wevm/tips.sh', label: 'This site on GitHub' },
+            ],
+          },
+        ]}
+        homeLabel="Tempo TIPs home"
+        legal={[{ href: 'https://tempo.xyz/privacy-policy', label: 'Privacy policy' }]}
+        linkRender={<RouterLink />}
+        socials={[
+          { href: 'https://x.com/tempo', label: 'X' },
+          { href: 'https://github.com/tempoxyz', label: 'GitHub' },
+        ]}
+      />
     </NuqsAdapter>
-  )
-}
-
-function SiteHeader() {
-  return (
-    <header className="page site-header">
-      <Link to="/" className="site-brand" aria-label="Tempo TIPs">
-        <Wordmark className="site-wordmark" />
-        <span className="site-brand-rule" aria-hidden="true" />
-        <span aria-hidden="true">TIPs</span>
-      </Link>
-      <nav className="site-nav" aria-label="Site">
-        <a
-          className="site-nav-link"
-          href="https://github.com/tempoxyz/tempo/tree/main/tips"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          GitHub
-          <ArrowUpRight />
-        </a>
-      </nav>
-    </header>
   )
 }
 
