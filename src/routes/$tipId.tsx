@@ -1,8 +1,10 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
-import { useEffect, useMemo, useState } from 'react'
+import { createFileRoute } from '@tanstack/react-router'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import * as Config from '#/lib/Config'
+import { ArrowUpRight, ChevronRight } from '#/lib/Brand'
 import { Highlights } from '#/lib/Highlights'
 import { Mermaid } from '#/lib/Mermaid'
+import { Status, TipNumber, TipRefs, formatDate } from '#/lib/Status'
 import * as Tips from '#/lib/Tips.fns'
 
 export const Route = createFileRoute('/$tipId')({
@@ -25,18 +27,24 @@ export const Route = createFileRoute('/$tipId')({
         { property: 'og:title', content: title },
         { property: 'og:description', content: description },
         { property: 'og:url', content: url },
-        { property: 'og:image', content: tip ? `${Config.baseUrl}/og/${tip.number}.png` : undefined },
+        {
+          property: 'og:image',
+          content: tip ? `${Config.baseUrl}/og/${tip.number}.png` : undefined,
+        },
         { property: 'og:image:width', content: '1200' },
         { property: 'og:image:height', content: '630' },
         { name: 'twitter:card', content: 'summary_large_image' },
-        { name: 'twitter:image', content: tip ? `${Config.baseUrl}/og/${tip.number}.png` : undefined },
+        {
+          name: 'twitter:image',
+          content: tip ? `${Config.baseUrl}/og/${tip.number}.png` : undefined,
+        },
       ],
       links: [
         { rel: 'canonical', href: url },
-        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
-        { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap' },
-        { rel: 'stylesheet', href: 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css' },
+        {
+          rel: 'stylesheet',
+          href: 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css',
+        },
       ],
       scripts: tip
         ? [
@@ -66,90 +74,189 @@ export const Route = createFileRoute('/$tipId')({
 function TipPage() {
   const { tip, html } = Route.useLoaderData()
   const headings = useMemo(() => extractHeadings(html), [html])
+  const activeId = useActiveHeading(headings)
+  const hasContents = headings.length >= 2
+  useRailFollows(activeId)
+  // A stable object, so a change of the current section never rewrites the
+  // text (which would drop focus, selection and scroll inside it).
+  const body = useMemo(() => ({ __html: html }), [html])
+
+  const links = (
+    <ul className="tip-links">
+      <li>
+        {tip.pr ? (
+          <a href={tip.pr.url} target="_blank" rel="noopener noreferrer">
+            Proposed in PR #{tip.pr.number}
+            <ArrowUpRight />
+          </a>
+        ) : (
+          <a
+            href={`https://github.com/tempoxyz/tempo/blob/main/tips/tip-${tip.number}.md`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View on GitHub
+            <ArrowUpRight />
+          </a>
+        )}
+      </li>
+      {/* The Markdown route serves numbered TIPs, not suffixed proposals (1016-1). */}
+      {/^\d+$/.test(tip.number) && (
+        <li>
+          <a href={`/${tip.number}.md`}>
+            Markdown
+            <ChevronRight />
+          </a>
+        </li>
+      )}
+    </ul>
+  )
 
   return (
-    <div className="tip-layout">
-      <main className="tip-article">
-        <nav aria-label="Breadcrumb" style={{ marginBottom: '2em' }}>
-          <Link
-            to="/"
-            style={{
-              fontSize: '0.9rem',
-              color: 'var(--color-text-muted)',
-            }}
-          >
-            ← All TIPs
-          </Link>
-        </nav>
-
-        <article>
-        <header className="tip-frontmatter">
-          <h1>
-            TIP-<TipNumber value={tip.number} prUrl={tip.pr?.url} />: {tip.title}
+    <main className="page tip" id="content">
+      <article>
+        <header className="page-grid tip-hero">
+          <div className="tip-hero-label">
+            <span className="tip-hero-number" aria-hidden="true">
+              TIP-
+              <TipNumber value={tip.number} />
+            </span>
+            <Status status={tip.status} isPr={!!tip.pr} />
+          </div>
+          <h1 className="tip-title">
+            <span className="sr-only">TIP-{tip.number}: </span>
+            <TipRefs text={tip.title} />
           </h1>
-          {tip.authors && <p style={{ fontStyle: 'italic' }}>{tip.authors}</p>}
-          {tip.createdAt && (
-            <p style={{ fontSize: '0.85em', color: 'var(--color-text-muted)' }}>
-              {new Date(tip.createdAt + 'T00:00:00').toLocaleDateString('en-US', {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric',
-              })}
-            </p>
-          )}
-          {tip.protocolVersion && (
-            <p>
-              Protocol Version: <strong>{tip.protocolVersion}</strong>
-            </p>
-          )}
-          <p style={{ fontSize: '0.85em' }}>
-            {tip.pr ? (
-              <>
-                Proposed in{' '}
-                <a href={tip.pr.url} target="_blank" rel="noopener noreferrer">
-                  PR #{tip.pr.number}
-                </a>
-              </>
-            ) : (
-              <a
-                href={`https://github.com/tempoxyz/tempo/blob/main/tips/tip-${tip.number}.md`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                View on GitHub
-              </a>
-            )}
-          </p>
+          <TipMeta
+            authors={tip.authors}
+            createdAt={tip.createdAt}
+            protocolVersion={tip.protocolVersion}
+            links={links}
+          />
         </header>
 
-          <div className="tip-body" dangerouslySetInnerHTML={{ __html: html }} />
-        </article>
-      </main>
-      <TableOfContents headings={headings} />
+        <div className="page-grid tip-content">
+          <div className="tip-rail">
+            {hasContents && (
+              <nav className="tip-rail-contents" aria-label="Contents">
+                <p className="toc-heading">Contents</p>
+                <Contents headings={headings} activeId={activeId} />
+              </nav>
+            )}
+          </div>
+
+          <div className="tip-main">
+            {hasContents && (
+              <nav aria-label="Contents" className="toc-compact-nav">
+                <details className="toc-compact">
+                  <summary>Contents</summary>
+                  <Contents headings={headings} activeId={activeId} />
+                </details>
+              </nav>
+            )}
+            <div className="tip-body" dangerouslySetInnerHTML={body} />
+          </div>
+        </div>
+      </article>
       <Highlights targetSelector=".tip-body" />
       <Mermaid targetSelector=".tip-body" />
-    </div>
+    </main>
   )
 }
 
+function TipMeta({
+  authors,
+  createdAt,
+  protocolVersion,
+  links,
+}: {
+  authors: string
+  createdAt: string
+  protocolVersion: string
+  links: ReactNode
+}) {
+  return (
+    <dl className="tip-meta" aria-label="Proposal details">
+      {authors && (
+        <div className="tip-meta-pair">
+          <dt>Authors</dt>
+          <dd>{authors}</dd>
+        </div>
+      )}
+      {createdAt && (
+        <div className="tip-meta-pair">
+          <dt>Created</dt>
+          <dd>
+            <time dateTime={createdAt}>{formatDate(createdAt)}</time>
+          </dd>
+        </div>
+      )}
+      {protocolVersion && (
+        <div className="tip-meta-pair">
+          <dt>Protocol version</dt>
+          <dd>{protocolVersion}</dd>
+        </div>
+      )}
+      <div className="tip-meta-pair">
+        <dt>Source</dt>
+        <dd>{links}</dd>
+      </div>
+    </dl>
+  )
+}
+
+/** A heading in the contents. Level 1 is a part of the text (its own `#`), 2 a section, 3 a subsection. */
 type Heading = { id: string; text: string; level: number }
 
+const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
+
+function decodeEntities(text: string) {
+  return text.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (match, code: string) => {
+    if (code[0] !== '#') return entities[code.toLowerCase()] ?? match
+    const point =
+      code[1].toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : Number(code.slice(1))
+    return Number.isFinite(point) ? String.fromCodePoint(point) : match
+  })
+}
+
 function extractHeadings(html: string): Heading[] {
-  const re = /<h([23])\s+[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/h\1>/g
+  const re = /<h([23])\s+([^>]*)>([\s\S]*?)<\/h\1>/g
   const out: Heading[] = []
   let m: RegExpExecArray | null
   while ((m = re.exec(html))) {
-    const text = m[3]
-      .replace(/<[^>]+>/g, '')
-      .replace(/\s+/g, ' ')
-      .trim()
-    if (!text) continue
-    out.push({ id: m[2], text, level: Number(m[1]) })
+    const id = m[2].match(/\bid="([^"]+)"/)?.[1]
+    // Tags out, reading quoted attributes whole: a value may hold "->".
+    const text = decodeEntities(
+      m[3]
+        .replace(/<(?:[^>"']|"[^"]*"|'[^']*')*>/g, '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+    if (!id || !text) continue
+    const level = /\bdata-part\b/.test(m[2]) ? 1 : Number(m[1])
+    out.push({ id, text, level })
   }
   return out
 }
 
-function TableOfContents({ headings }: { headings: Heading[] }) {
+/** Keeps the current item in view inside the contents rail, scrolling the rail itself, never the window. */
+function useRailFollows(activeId: string | null) {
+  useEffect(() => {
+    if (!activeId) return
+    const rail = document.querySelector<HTMLElement>('.tip-rail')
+    const link = rail?.querySelector<HTMLElement>(`.toc-link[href="#${CSS.escape(activeId)}"]`)
+    if (!rail || !link || rail.scrollHeight <= rail.clientHeight) return
+    // The sticky rail is the link's offset parent.
+    const top = link.offsetTop
+    if (top < rail.scrollTop || top + link.offsetHeight > rail.scrollTop + rail.clientHeight) {
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+      rail.scrollTo({ top: top - rail.clientHeight / 3, behavior: reduce ? 'instant' : 'smooth' })
+    }
+  }, [activeId])
+}
+
+/** The heading whose section is in view: the last one above the top of the window. */
+function useActiveHeading(headings: Heading[]) {
   const [activeId, setActiveId] = useState<string | null>(null)
 
   useEffect(() => {
@@ -183,63 +290,48 @@ function TableOfContents({ headings }: { headings: Heading[] }) {
     }
   }, [headings])
 
-  if (headings.length < 2) return null
+  return activeId
+}
 
-  // Compute LaTeX-style numbering (1, 1.1, 1.2, 2, 2.1 …)
-  let h2Index = 0
-  let h3Index = 0
-  const numbered = headings.map((h) => {
-    if (h.level === 2) {
-      h2Index += 1
-      h3Index = 0
-      return { ...h, number: `${h2Index}` }
-    }
-    h3Index += 1
-    return { ...h, number: `${h2Index}.${h3Index}` }
-  })
-
+function Contents({ headings, activeId }: { headings: Heading[]; activeId: string | null }) {
   return (
-    <aside className="tip-toc" aria-label="Table of contents">
-      <div className="tip-toc-inner">
-        <p className="tip-toc-title">Contents</p>
-        <ol className="tip-toc-list">
-          {numbered.map((h) => (
-            <li
-              key={h.id}
-              className={`tip-toc-item tip-toc-l${h.level}${activeId === h.id ? ' is-active' : ''}`}
-            >
-              <a href={`#${h.id}`}>
-                <span className="tip-toc-num">{h.number}</span>
-                <span className="tip-toc-text">{h.text}</span>
-              </a>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </aside>
+    <ol className="toc-list">
+      {headings.map((h) => (
+        <li
+          key={h.id}
+          className="toc-item"
+          data-level={h.level}
+          data-active={activeId === h.id || undefined}
+        >
+          <a
+            className="toc-link"
+            href={`#${h.id}`}
+            aria-current={activeId === h.id ? 'location' : undefined}
+            aria-label={h.text}
+          >
+            <ContentsLabel text={h.text} />
+          </a>
+        </li>
+      ))}
+    </ol>
   )
 }
 
-function TipNumber({ value, prUrl }: { value: string; prUrl?: string }) {
-  const match = value.match(/^(.+)-(\d+)$/)
-  if (!match || !/\d/.test(match[1])) return <>{value}</>
-  const base = match[1]
-  const sup = match[2]
-  return (
-    <>
-      {base}
-      {prUrl ? (
-        <a
-          href={prUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{ textDecoration: 'none' }}
-        >
-          <sup style={{ fontSize: '0.5em', color: 'var(--color-link)' }}>{sup}</sup>
-        </a>
-      ) : (
-        <sup style={{ fontSize: '0.5em', color: 'var(--color-text-muted)' }}>{sup}</sup>
-      )}
-    </>
+/**
+ * A contents label: TIP references kept whole, and long identifiers free to
+ * break after an underscore or after a dot between two letters
+ * (AccountKeychain.isAdminKey), never mid-word.
+ */
+function ContentsLabel({ text }: { text: string }) {
+  return text.split(/(TIP-\d+(?:-\d+)?)/g).map((part, i) =>
+    i % 2 ? (
+      <span className="tip-ref" key={i}>
+        {part}
+      </span>
+    ) : (
+      part
+        .split(/(?<=_)|(?<=[A-Za-z]\.)(?=[A-Za-z])/)
+        .flatMap((s, j, all) => (j < all.length - 1 ? [s, <wbr key={`${i}-${j}`} />] : [s]))
+    ),
   )
 }
