@@ -1281,11 +1281,10 @@ a {
 /* ── Text ───────────────────────────────────────────────────────────────── */
 /* DS Marketing's ArticleBody: each block asks for space and neighbours take
    the larger ask; anything under a heading takes the tight gap. Running
-   text, tables and diagrams hold the 600 measure (a table whose cells
-   can't fit widens toward the column before it scrolls); code and rules
-   take the whole text column, up to Container 1000. Boxes and scrollers
-   hang their padding past the text's edge, so what they hold starts on
-   it. */
+   text, code, tables, diagrams and rules hold the 600 measure (a table
+   whose cells can't fit widens toward the column before it scrolls).
+   Boxes and scrollers hang their padding past the text's edge, so what
+   they hold starts on it. */
 
 .tip-body {
   --space-heading: var(--tds-section-sm);
@@ -1306,9 +1305,6 @@ a {
   margin-block: var(--space-feature);
 }
 
-.tip-body > :is(.code-block, hr, h2[data-part]) {
-  max-inline-size: none;
-}
 
 .tip-body > p {
   margin-block: var(--space-paragraph);
@@ -1352,7 +1348,7 @@ a {
 }
 
 /* A part (the text's own top level: Specification, Invariants) opens on a
-   hairline across the text column, its heading 24 under it, a step above
+   hairline across the measure, its heading 24 under it, a step above
    the sections it holds. A rule the text draws just before a part gives
    way to it; any other rule is a hairline with a section's space. */
 .tip-body > h2[data-part] {
@@ -2079,7 +2075,7 @@ a {
     margin-inline: calc(var(--tip-hang) * -1);
   }
 
-  .tip-body > :is(.mermaid-rendered, .table-scroll) {
+  .tip-body > :is(.code-block, .mermaid-rendered, .table-scroll) {
     max-inline-size: calc(var(--tds-max-600) + var(--tip-hang) * 2);
   }
 
@@ -2207,10 +2203,14 @@ a {
     padding-inline-start: var(--tip-hang);
   }
 
-  /* A diagram's box hangs a gutter past both edges of the measure, so its
-     drawing fills the 600, centred on the text. */
-  .tip-body > .mermaid-rendered {
+  /* A code or diagram box hangs a gutter past both edges of the measure,
+     so the code or drawing fills the 600, on the text's edges. */
+  .tip-body > :is(.code-block, .mermaid-rendered) {
     max-inline-size: calc(var(--tds-max-600) + var(--tip-hang) * 2);
+  }
+
+  .tip-body > .code-block > pre,
+  .tip-body > .mermaid-rendered {
     padding-inline-end: var(--tip-hang);
   }
 
