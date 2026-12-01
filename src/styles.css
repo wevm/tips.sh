@@ -16,6 +16,14 @@
   font-weight: 500;
   font-display: swap;
 }
+/* Demi sets h3 only: a run-in heading at the body size. */
+@font-face {
+  font-family: 'Pilat';
+  src: url('/fonts/pilat/Pilat-Demi.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
 @font-face {
   font-family: 'Tempo JetBrains Mono';
   src: url('/fonts/tempo-jetbrains-mono/TempoJetBrainsMono-Regular.woff2') format('woff2');
@@ -381,7 +389,8 @@ body {
   font: var(--tds-font-b1);
   letter-spacing: var(--tds-tracking-b1);
   overflow-x: clip;
-  /* Pilat only in Book: no heavier face, and no faux bold for strong or th. */
+  /* Pilat in Book, and Demi only where h3 asks for it: no faux bold for
+     strong or th. */
   font-synthesis-weight: none;
 }
 
@@ -450,10 +459,8 @@ a {
   --reader-h2-leading: 32px;
   --reader-h2-above: 48px;
   --reader-h2-below: 16px;
-  --reader-h3-size: 21px;
-  --reader-h3-leading: 28px;
   --reader-h3-above: 40px;
-  --reader-h3-below: 12px;
+  --reader-h3-below: 8px;
   --reader-h4-above: 32px;
 }
 
@@ -471,10 +478,8 @@ a {
     --reader-h2-leading: 38px;
     --reader-h2-above: 64px;
     --reader-h2-below: 20px;
-    --reader-h3-size: 23px;
-    --reader-h3-leading: 30px;
     --reader-h3-above: 48px;
-    --reader-h3-below: 12px;
+    --reader-h3-below: 8px;
     --reader-h4-above: 40px;
   }
 }
@@ -951,6 +956,28 @@ a {
   color: var(--tds-color-content-primary);
 }
 
+/* In the rail, a 2px line in the gutter beside the section being read, at
+   the same place for every level. It fades between sections at the state pace. */
+.contents-rail .contents-list li {
+  position: relative;
+}
+
+.contents-rail .contents-list li::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--tds-spacing-12) * -1);
+  inline-size: var(--tds-spacing-2);
+  border-radius: var(--tds-spacing-2);
+  background: var(--tds-color-content-primary);
+  opacity: 0;
+  transition: opacity var(--tds-duration-state) var(--tds-ease-standard);
+}
+
+.contents-rail .contents-list li:has(> a[aria-current])::before {
+  opacity: 1;
+}
+
 .contents-rail {
   display: none;
 }
@@ -1011,6 +1038,7 @@ a {
     /* Room inside the scroll box for the links' focus rings. */
     margin: calc(var(--tds-spacing-4) * -1);
     padding: var(--tds-spacing-4);
+    padding-inline-start: var(--tds-spacing-16);
     scrollbar-width: none;
   }
 
@@ -1034,7 +1062,7 @@ a {
 /* Headings, from a part of the text (its own top level, such as
    Specification) down to h6. Each level steps down in size and in the space
    above it, and sits closer to the text it opens than to the text before
-   it. h4 is a small capitalised label, since Pilat sets in one weight. */
+   it. h3 is the body's style in Demi, and h4 a small capitalised label. */
 .tip-body.tip-body > :is(h2, h3, h4, h5, h6) {
   color: var(--tds-color-content-primary);
   font-weight: var(--tds-font-weight-book);
@@ -1059,9 +1087,10 @@ a {
 
 .tip-body.tip-body > h3 {
   margin-block: var(--reader-h3-above) var(--reader-h3-below);
-  font-size: var(--reader-h3-size);
-  line-height: var(--reader-h3-leading);
-  letter-spacing: var(--tds-tracking-h3);
+  font-size: var(--reader-size);
+  font-weight: 600;
+  line-height: var(--reader-leading);
+  letter-spacing: var(--tds-tracking-prose);
 }
 
 .tip-body.tip-body > h4 {
@@ -1115,6 +1144,11 @@ a {
   .filter[aria-pressed='true'],
   .contents-list a[aria-current] {
     text-decoration-line: underline;
+  }
+
+  .contents-rail .contents-list li::before {
+    forced-color-adjust: none;
+    background: Highlight;
   }
 }
 
