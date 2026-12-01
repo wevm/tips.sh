@@ -17,13 +17,6 @@
   font-display: swap;
 }
 @font-face {
-  font-family: 'Pilat';
-  src: url('/fonts/pilat/Pilat-Demi.woff2') format('woff2');
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-}
-@font-face {
   font-family: 'Tempo JetBrains Mono';
   src: url('/fonts/tempo-jetbrains-mono/TempoJetBrainsMono-Regular.woff2') format('woff2');
   font-style: normal;
@@ -70,7 +63,6 @@
   --tds-font-family-mono: 'Tempo JetBrains Mono', monospace;
   --tds-font-weight-regular: 400;
   --tds-font-weight-book: 500;
-  --tds-font-weight-semibold: 600;
 
   /* Type: size and line height. Display and headings step up at 768, 1024
      and 1512 (below); body and utility sets hold one size. */
@@ -160,7 +152,7 @@
   --tds-color-background-primary: var(--tds-neutral-004);
   --tds-color-container-surface: color-mix(in srgb, var(--tds-neutral-black) 3%, transparent);
   --tds-color-container-control: color-mix(in srgb, var(--tds-neutral-black) 4%, transparent);
-  --tds-color-container-marker: color-mix(in srgb, var(--tds-neutral-black) 8%, transparent);
+  --tds-color-container-marker: color-mix(in srgb, var(--tds-neutral-black) 6%, transparent);
   --tds-color-control-tonal-hover: color-mix(in srgb, var(--tds-neutral-black) 12%, transparent);
   --tds-color-control-tonal-press: color-mix(in srgb, var(--tds-neutral-black) 20%, transparent);
   --tds-color-ring: var(--tds-neutral-black);
@@ -389,6 +381,8 @@ body {
   font: var(--tds-font-b1);
   letter-spacing: var(--tds-tracking-b1);
   overflow-x: clip;
+  /* Pilat only in Book: no heavier face, and no faux bold for strong or th. */
+  font-synthesis-weight: none;
 }
 
 a {
@@ -1158,6 +1152,8 @@ a {
     grid-column: 1 / 5;
     display: flex;
     padding-block-end: 0;
+    /* Every rail stops the element gap (32) short of the content beside it. */
+    padding-inline-end: var(--tds-gap-element);
   }
 
   .index-list {
@@ -1294,7 +1290,7 @@ a {
 }
 
 .tip-body.tip-body [data-article-table] th {
-  font-weight: var(--tds-font-weight-semibold);
+  font-weight: var(--tds-font-weight-book);
 }
 
 /* Code in a cell never wraps, at the B3 size; a cell of running words keeps
@@ -1359,7 +1355,7 @@ a {
 }
 
 
-/* Code blocks: ArticleBody's box, on the marker tint (8% black) the inline
+/* Code blocks: ArticleBody's box, on the marker tint (6% black) the inline
    chips use, since its surface grey doesn't show on the page. Shiki colours
    none of it. */
 .tip-body .code-block > pre {
@@ -1369,6 +1365,13 @@ a {
 .tip-body.tip-body pre {
   --shiki-background: var(--tds-color-container-marker);
   background-color: var(--tds-color-container-marker);
+}
+
+/* Icon buttons are squircles at the 8px corner, as DS draws them from
+   tempoxyz/ds#529. Drop this once the pinned @tempoxyz/ds includes it. */
+.tip-rail.tip-rail [role='group'] :is(a, button) {
+  border-radius: var(--tds-radius-2xs);
+  corner-shape: squircle;
 }
 
 /* Under the site's own header, which doesn't float, the hero opens Section
@@ -1565,8 +1568,7 @@ a {
   block-size: var(--tds-spacing-40);
   padding: 0;
   border: 0;
-  border-radius: var(--tds-radius-full);
-  corner-shape: round;
+  border-radius: var(--tds-radius-2xs);
   background: var(--tds-color-container-control);
   color: var(--tds-color-content-primary);
   font-size: 0;

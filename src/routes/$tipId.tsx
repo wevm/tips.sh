@@ -136,6 +136,7 @@ function TipPage() {
         <AsideLayout
           aside={
             <ArticleRail
+              className="tip-rail"
               github={source}
               headings={headings.map((h) => ({ id: h.id, text: <ContentsLabel text={h.text} /> }))}
               messages={{ contentsHeading: 'Contents', contents: 'Contents', gitHub: 'Source on GitHub' }}
