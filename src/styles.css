@@ -434,17 +434,48 @@ a {
    running text reads left-aligned in a measure of about 66 characters. */
 
 :root {
-  /* The reading column, and the larger type it reads in. */
+  /* The reading column, the larger type it reads in, and the heading scale
+     above it, phone first. */
   --reader-measure: 680px;
   --reader-size: 18px;
   --reader-leading: 30px;
-  --reader-quiet: var(--tds-color-content-tertiary);
+  --reader-paragraph: 16px;
+  --reader-quiet: var(--tds-color-content-secondary);
+  --reader-part-size: 30px;
+  --reader-part-leading: 36px;
+  --reader-part-above: 64px;
+  --reader-part-rule: 24px;
+  --reader-part-below: 24px;
+  --reader-h2-size: 25px;
+  --reader-h2-leading: 32px;
+  --reader-h2-above: 48px;
+  --reader-h2-below: 16px;
+  --reader-h3-size: 21px;
+  --reader-h3-leading: 28px;
+  --reader-h3-above: 40px;
+  --reader-h3-below: 12px;
+  --reader-h4-above: 32px;
 }
 
 @media (width >= 768px) {
   :root {
-    --reader-size: 20px;
-    --reader-leading: 34px;
+    --reader-size: 19px;
+    --reader-leading: 32px;
+    --reader-paragraph: 20px;
+    --reader-part-size: 40px;
+    --reader-part-leading: 46px;
+    --reader-part-above: 80px;
+    --reader-part-rule: 32px;
+    --reader-part-below: 32px;
+    --reader-h2-size: 30px;
+    --reader-h2-leading: 38px;
+    --reader-h2-above: 64px;
+    --reader-h2-below: 20px;
+    --reader-h3-size: 23px;
+    --reader-h3-leading: 30px;
+    --reader-h3-above: 48px;
+    --reader-h3-below: 12px;
+    --reader-h4-above: 40px;
   }
 }
 
@@ -518,7 +549,6 @@ a {
 }
 
 .site-footer-links a,
-.reader-links a,
 .contents-list a,
 .filter {
   color: var(--reader-quiet);
@@ -532,7 +562,6 @@ a {
   }
 
   .site-footer-links a:hover,
-  .reader-links a:hover,
   .contents-list a:hover,
   .filter:hover:not([aria-disabled='true']) {
     color: var(--tds-color-content-primary);
@@ -540,7 +569,7 @@ a {
   }
 }
 
-:is(.site-footer-links a, .reader-links a, .contents-list a, .filter):active {
+:is(.site-footer-links a, .contents-list a, .filter):active {
   opacity: var(--tds-opacity-press-surface);
   transition-duration: var(--tds-duration-press);
 }
@@ -841,26 +870,52 @@ a {
   text-wrap: balance;
 }
 
-.reader-links {
+.reader-actions {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  column-gap: var(--tds-spacing-24);
-  margin: var(--tds-spacing-8) 0 0;
-  font: var(--tds-font-b2);
-  letter-spacing: var(--tds-tracking-b2);
+  column-gap: var(--tds-spacing-8);
+  margin-block-start: var(--tds-spacing-24);
 }
 
-.reader-links a {
-  display: inline-flex;
-  align-items: center;
-  column-gap: var(--tds-spacing-2);
-  min-block-size: var(--tds-hit-min);
+/* Icon buttons: 36 squircles at the 8 corner on the control fill, the
+   glyph at 16, a minimum 44 hit area. */
+.icon-button {
+  --corner-radius: var(--tds-radius-2xs);
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: var(--corner-radius);
+  background: var(--tds-color-container-control);
+  color: var(--tds-color-content-primary);
+  transition-property: background-color, scale;
+  transition-duration: var(--tds-duration-hover-out);
+  transition-timing-function: var(--tds-ease-standard);
 }
 
-.reader-links .icon {
+.icon-button::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+.icon-button .icon {
   inline-size: var(--tds-icon-sm);
   block-size: var(--tds-icon-sm);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .icon-button:hover {
+    background: var(--tds-color-control-tonal-hover);
+    transition-duration: var(--tds-duration-hover-in);
+  }
+}
+
+.icon-button:active {
+  background: var(--tds-color-control-tonal-press);
+  scale: 0.97;
+  transition-duration: var(--tds-duration-press);
 }
 
 /* The text in its column, and from 1280px the contents in the margin
@@ -901,7 +956,7 @@ a {
 }
 
 .contents-inline {
-  margin-block-end: var(--tds-spacing-8);
+  margin-block-end: var(--tds-spacing-16);
 }
 
 .contents-inline summary {
@@ -970,17 +1025,80 @@ a {
 .tip-body.tip-body {
   --z-tds_2f_marketing-typography-body-prose-fontSize: var(--reader-size);
   --z-tds_2f_marketing-typography-body-prose-lineHeight: var(--reader-leading);
-  --z-tds_2f_marketing-typography-heading-h2-fontSize: 32px;
-  --z-tds_2f_marketing-typography-heading-h2-lineHeight: 40px;
-  --z-tds_2f_marketing-typography-heading-h3-fontSize: 26px;
-  --z-tds_2f_marketing-typography-heading-h3-lineHeight: 34px;
-  --z-tds_2f_marketing-typography-heading-h4-fontSize: var(--reader-size);
-  --z-tds_2f_marketing-typography-heading-h4-lineHeight: var(--reader-leading);
   --z-tds_2f_marketing-typography-body-b2-fontSize: 15px;
   --z-tds_2f_marketing-typography-body-b2-lineHeight: 24px;
-  --tds-article-subheading: var(--tds-spacing-48);
   max-inline-size: var(--reader-measure);
   margin-inline: auto;
+}
+
+/* Headings, from a part of the text (its own top level, such as
+   Specification) down to h6. Each level steps down in size and in the space
+   above it, and sits closer to the text it opens than to the text before
+   it. h4 is a small capitalised label, since Pilat sets in one weight. */
+.tip-body.tip-body > :is(h2, h3, h4, h5, h6) {
+  color: var(--tds-color-content-primary);
+  font-weight: var(--tds-font-weight-book);
+  text-wrap: balance;
+}
+
+.tip-body.tip-body > h2[data-part] {
+  margin-block: var(--reader-part-above) var(--reader-part-below);
+  padding-block-start: var(--reader-part-rule);
+  border-block-start: var(--tds-border-regular) solid var(--tds-color-line-primary);
+  font-size: var(--reader-part-size);
+  line-height: var(--reader-part-leading);
+  letter-spacing: var(--tds-tracking-h1);
+}
+
+.tip-body.tip-body > h2:not([data-part]) {
+  margin-block: var(--reader-h2-above) var(--reader-h2-below);
+  font-size: var(--reader-h2-size);
+  line-height: var(--reader-h2-leading);
+  letter-spacing: var(--tds-tracking-h2);
+}
+
+.tip-body.tip-body > h3 {
+  margin-block: var(--reader-h3-above) var(--reader-h3-below);
+  font-size: var(--reader-h3-size);
+  line-height: var(--reader-h3-leading);
+  letter-spacing: var(--tds-tracking-h3);
+}
+
+.tip-body.tip-body > h4 {
+  margin-block: var(--reader-h4-above) var(--tds-spacing-12);
+  color: var(--tds-color-content-secondary);
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tip-body.tip-body > :is(h5, h6) {
+  margin-block: var(--reader-h4-above) var(--tds-spacing-8);
+  color: var(--tds-color-content-secondary);
+  font-size: 17px;
+  line-height: 26px;
+  letter-spacing: var(--tds-tracking-prose);
+}
+
+/* A heading straight under another heading keeps it close. */
+.tip-body.tip-body > :is(h2, h3, h4) + :is(h3, h4, h5, h6) {
+  margin-block-start: var(--tds-spacing-16);
+}
+
+/* A line break between blocks is Markdown spacing, not text. */
+.tip-body.tip-body > br {
+  display: none;
+}
+
+.tip-body.tip-body > :first-child,
+.tip-body.tip-body > br:first-child + * {
+  margin-block-start: 0;
+}
+
+/* Paragraphs and lists are a short gap apart, about two thirds of a line. */
+.tip-body.tip-body > :is(p, ul, ol, blockquote) {
+  margin-block-end: var(--reader-paragraph);
 }
 
 /* Tables read a step under the prose, so rows of values stay compact. */
@@ -1017,15 +1135,6 @@ a {
   overflow-wrap: anywhere;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
-}
-
-/* A part (the text's own top level: Specification, Invariants) opens on a
-   hairline, its heading 24 under it, a step above the sections it holds. */
-.tip-body.tip-body > h2[data-part] {
-  padding-block-start: var(--tds-spacing-24);
-  border-block-start: var(--tds-border-regular) solid var(--tds-color-line-secondary);
-  font: var(--tds-font-h3);
-  letter-spacing: var(--tds-tracking-h3);
 }
 
 /* A heading's id lands clear of the fixed navigation. */

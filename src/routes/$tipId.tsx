@@ -1,7 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { ArticleBody } from '@tempoxyz/ds/marketing'
 import { useMemo } from 'react'
-import { ArrowUpRight } from '#/lib/Brand'
+import { FileTextIcon } from '@tempoxyz/ds/arsenal/icons'
+import { GitHubMark } from '#/lib/Brand'
 import * as Config from '#/lib/Config'
 import { ContentsInline, ContentsRail } from '#/lib/Contents'
 import { Highlights } from '#/lib/Highlights'
@@ -85,12 +86,12 @@ function TipPage() {
   const status = statusOf(tip.status, !!tip.pr)
   const contents = headings.map((h) => ({ ...h, text: <ContentsLabel text={h.text} /> }))
 
-  // The byline: who wrote it, when, and for which protocol version, as one line of text.
+  // The byline: who wrote it and when, as one line of text.
   const byline = [
     tip.authors,
     tip.createdAt && <time dateTime={tip.createdAt}>{formatDate(tip.createdAt)}</time>,
-    tip.protocolVersion && `Protocol ${tip.protocolVersion}`,
   ].filter(Boolean)
+  const sourceLabel = tip.pr ? `Proposed in PR #${tip.pr.number} on GitHub` : 'View on GitHub'
 
   return (
     <main id="content" className="reader">
@@ -118,14 +119,29 @@ function TipPage() {
               ))}
             </p>
           )}
-          <p className="reader-links">
-            <a href={source} target="_blank" rel="noopener noreferrer">
-              {tip.pr ? `Proposed in PR #${tip.pr.number}` : 'View on GitHub'}
-              <ArrowUpRight />
+          <div className="reader-actions">
+            <a
+              className="icon-button"
+              href={source}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={sourceLabel}
+              title={sourceLabel}
+            >
+              <GitHubMark />
             </a>
             {/* The Markdown route serves numbered TIPs, not suffixed proposals (1016-1). */}
-            {/^\d+$/.test(tip.number) && <a href={`/${tip.number}.md`}>Markdown</a>}
-          </p>
+            {/^\d+$/.test(tip.number) && (
+              <a
+                className="icon-button"
+                href={`/${tip.number}.md`}
+                aria-label="View as Markdown"
+                title="View as Markdown"
+              >
+                <FileTextIcon />
+              </a>
+            )}
+          </div>
         </header>
 
         <div className="reader-layout">
