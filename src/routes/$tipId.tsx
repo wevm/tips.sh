@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, notFound } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import * as Config from '#/lib/Config'
 import { Highlights } from '#/lib/Highlights'
@@ -9,6 +9,7 @@ export const Route = createFileRoute('/$tipId')({
   loader: async ({ params }) => {
     const tipId = params.tipId.replace(/\.md$/, '')
     const tip = await Tips.get({ data: tipId })
+    if (!tip) throw notFound()
     return { tip, html: tip.html }
   },
   head: ({ loaderData }) => {
@@ -25,18 +26,30 @@ export const Route = createFileRoute('/$tipId')({
         { property: 'og:title', content: title },
         { property: 'og:description', content: description },
         { property: 'og:url', content: url },
-        { property: 'og:image', content: tip ? `${Config.baseUrl}/og/${tip.number}.png` : undefined },
+        {
+          property: 'og:image',
+          content: tip ? `${Config.baseUrl}/og/${tip.number}.png` : undefined,
+        },
         { property: 'og:image:width', content: '1200' },
         { property: 'og:image:height', content: '630' },
         { name: 'twitter:card', content: 'summary_large_image' },
-        { name: 'twitter:image', content: tip ? `${Config.baseUrl}/og/${tip.number}.png` : undefined },
+        {
+          name: 'twitter:image',
+          content: tip ? `${Config.baseUrl}/og/${tip.number}.png` : undefined,
+        },
       ],
       links: [
         { rel: 'canonical', href: url },
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
-        { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap' },
-        { rel: 'stylesheet', href: 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css' },
+        {
+          rel: 'stylesheet',
+          href: 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap',
+        },
+        {
+          rel: 'stylesheet',
+          href: 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css',
+        },
       ],
       scripts: tip
         ? [
@@ -61,7 +74,21 @@ export const Route = createFileRoute('/$tipId')({
     }
   },
   component: TipPage,
+  notFoundComponent: TipNotFound,
 })
+
+function TipNotFound() {
+  return (
+    <main className="mx-auto max-w-3xl px-4 py-16">
+      <h1 className="text-2xl font-bold">TIP not found</h1>
+      <p className="mt-4">
+        <Link to="/" className="underline">
+          Back to all TIPs
+        </Link>
+      </p>
+    </main>
+  )
+}
 
 function TipPage() {
   const { tip, html } = Route.useLoaderData()
@@ -83,44 +110,45 @@ function TipPage() {
         </nav>
 
         <article>
-        <header className="tip-frontmatter">
-          <h1>
-            TIP-<TipNumber value={tip.number} prUrl={tip.pr?.url} />: {tip.title}
-          </h1>
-          {tip.authors && <p style={{ fontStyle: 'italic' }}>{tip.authors}</p>}
-          {tip.createdAt && (
-            <p style={{ fontSize: '0.85em', color: 'var(--color-text-muted)' }}>
-              {new Date(tip.createdAt + 'T00:00:00').toLocaleDateString('en-US', {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric',
-              })}
-            </p>
-          )}
-          {tip.protocolVersion && (
-            <p>
-              Protocol Version: <strong>{tip.protocolVersion}</strong>
-            </p>
-          )}
-          <p style={{ fontSize: '0.85em' }}>
-            {tip.pr ? (
-              <>
-                Proposed in{' '}
-                <a href={tip.pr.url} target="_blank" rel="noopener noreferrer">
-                  PR #{tip.pr.number}
-                </a>
-              </>
-            ) : (
-              <a
-                href={`https://github.com/tempoxyz/tempo/blob/main/tips/tip-${tip.number}.md`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                View on GitHub
-              </a>
+          <header className="tip-frontmatter">
+            <h1>
+              TIP-
+              <TipNumber value={tip.number} prUrl={tip.pr?.url} />: {tip.title}
+            </h1>
+            {tip.authors && <p style={{ fontStyle: 'italic' }}>{tip.authors}</p>}
+            {tip.createdAt && (
+              <p style={{ fontSize: '0.85em', color: 'var(--color-text-muted)' }}>
+                {new Date(tip.createdAt + 'T00:00:00').toLocaleDateString('en-US', {
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric',
+                })}
+              </p>
             )}
-          </p>
-        </header>
+            {tip.protocolVersion && (
+              <p>
+                Protocol Version: <strong>{tip.protocolVersion}</strong>
+              </p>
+            )}
+            <p style={{ fontSize: '0.85em' }}>
+              {tip.pr ? (
+                <>
+                  Proposed in{' '}
+                  <a href={tip.pr.url} target="_blank" rel="noopener noreferrer">
+                    PR #{tip.pr.number}
+                  </a>
+                </>
+              ) : (
+                <a
+                  href={`https://github.com/tempoxyz/tempo/blob/main/tips/tip-${tip.number}.md`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  View on GitHub
+                </a>
+              )}
+            </p>
+          </header>
 
           <div className="tip-body" dangerouslySetInnerHTML={{ __html: html }} />
         </article>
