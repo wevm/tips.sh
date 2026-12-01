@@ -146,8 +146,8 @@ function FilterCount({ value, swap }: { value: number; swap: boolean }) {
 }
 
 /**
- * The status filters: DS small Tabs, open work then closed work. A second
- * press clears one. On a phone they fold into one row over the list.
+ * The status filters: DS small Tabs in one wrapping run, open work first.
+ * A second press clears one. On a phone they fold into one row over the list.
  */
 function Filters({
   filters,
@@ -164,10 +164,6 @@ function Filters({
     previous.current = new Map(filters.map((f) => [f.key, f.count]))
   })
   const selected = filters.find((f) => f.key === value)
-  const groups = [
-    filters.filter((f) => f.tone !== 'closed'),
-    filters.filter((f) => f.tone === 'closed'),
-  ]
 
   return (
     <div className="filters" role="group" aria-labelledby="filters-label">
@@ -191,37 +187,33 @@ function Filters({
         )}
       </button>
       <div className="filters-list" id="filters-list">
-        {groups.map((group, g) =>
-          group.length ? (
-            <div className="filters-group" key={g}>
-              {group.map((f) => {
-                const pressed = value === f.key
-                const empty = f.count === 0 && !pressed
-                const before = previous.current?.get(f.key)
-                return (
-                  <button
-                    key={f.key}
-                    type="button"
-                    className="filter"
-                    aria-pressed={pressed}
-                    aria-controls={listId}
-                    aria-disabled={empty || undefined}
-                    onClick={() => {
-                      if (!empty) onChange(pressed ? '' : f.key)
-                    }}
-                  >
-                    {f.label}
-                    <FilterCount
-                      key={f.count}
-                      value={f.count}
-                      swap={before !== undefined && before !== f.count}
-                    />
-                  </button>
-                )
-              })}
-            </div>
-          ) : null,
-        )}
+        <div className="filters-group">
+          {filters.map((f) => {
+            const pressed = value === f.key
+            const empty = f.count === 0 && !pressed
+            const before = previous.current?.get(f.key)
+            return (
+              <button
+                key={f.key}
+                type="button"
+                className="filter"
+                aria-pressed={pressed}
+                aria-controls={listId}
+                aria-disabled={empty || undefined}
+                onClick={() => {
+                  if (!empty) onChange(pressed ? '' : f.key)
+                }}
+              >
+                {f.label}
+                <FilterCount
+                  key={f.count}
+                  value={f.count}
+                  swap={before !== undefined && before !== f.count}
+                />
+              </button>
+            )
+          })}
+        </div>
       </div>
     </div>
   )
