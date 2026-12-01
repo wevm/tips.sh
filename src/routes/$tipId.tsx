@@ -1,11 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { ArticleBody, ArticleHero, ArticleRail, AsideLayout, Link } from '@tempoxyz/ds/marketing'
-import { useMemo, type ReactNode } from 'react'
+import { ArticleBody } from '@tempoxyz/ds/marketing'
+import { useMemo } from 'react'
+import { ArrowUpRight } from '#/lib/Brand'
 import * as Config from '#/lib/Config'
+import { ContentsInline, ContentsRail } from '#/lib/Contents'
 import { Highlights } from '#/lib/Highlights'
 import { Mermaid } from '#/lib/Mermaid'
-import { Status, TipNumber, TipRefs, formatDate } from '#/lib/Status'
-import { Page, TipFactLinks, TipFacts } from '#/lib/TipParts'
+import { TipNumber, TipRefs, formatDate, statusOf } from '#/lib/Status'
 import * as Tips from '#/lib/Tips.fns'
 
 export const Route = createFileRoute('/$tipId')({
@@ -81,76 +82,63 @@ function TipPage() {
   const source = tip.pr
     ? tip.pr.url
     : `https://github.com/tempoxyz/tempo/blob/main/tips/tip-${tip.number}.md`
+  const status = statusOf(tip.status, !!tip.pr)
+  const contents = headings.map((h) => ({ ...h, text: <ContentsLabel text={h.text} /> }))
 
-  type Fact = { label: string; value: ReactNode }
-  const facts = (
-    [
-    tip.authors && { label: 'Authors', value: tip.authors },
-    tip.createdAt && {
-      label: 'Created',
-      value: <time dateTime={tip.createdAt}>{formatDate(tip.createdAt)}</time>,
-    },
-    tip.protocolVersion && { label: 'Protocol version', value: tip.protocolVersion },
-    {
-      label: 'Source',
-      value: (
-        <TipFactLinks>
-          <Link href={source} icon="external" target="_blank" rel="noopener noreferrer">
-            {tip.pr ? `Proposed in PR #${tip.pr.number}` : 'View on GitHub'}
-          </Link>
-          {/* The Markdown route serves numbered TIPs, not suffixed proposals (1016-1). */}
-          {/^\d+$/.test(tip.number) && (
-            <Link href={`/${tip.number}.md`}>Markdown</Link>
-          )}
-        </TipFactLinks>
-      ),
-    },
-    ] as (Fact | '' | undefined)[]
-  ).filter((fact): fact is Fact => !!fact)
+  // The byline: who wrote it, when, and for which protocol version, as one line of text.
+  const byline = [
+    tip.authors,
+    tip.createdAt && <time dateTime={tip.createdAt}>{formatDate(tip.createdAt)}</time>,
+    tip.protocolVersion && `Protocol ${tip.protocolVersion}`,
+  ].filter(Boolean)
 
   return (
-    <Page>
+    <main id="content" className="reader">
       <article>
-        <ArticleHero
-          align="start"
-          className="tip-hero"
-          eyebrow={
-            <span className="tip-eyebrow">
-              <span aria-hidden="true">
-                TIP-
-                <TipNumber value={tip.number} />
-              </span>
-              <Status status={tip.status} isPr={!!tip.pr} />
+        <header className="reader-hero">
+          <p className="reader-eyebrow">
+            <span aria-hidden="true">
+              TIP-
+              <TipNumber value={tip.number} />
             </span>
-          }
-          title={
-            <>
-              <span className="sr-only">TIP-{tip.number}: </span>
-              <TipRefs text={tip.title} />
-            </>
-          }
-        >
-          <TipFacts facts={facts} />
-        </ArticleHero>
+            <span aria-hidden="true"> · </span>
+            <span>{status.label}</span>
+          </p>
+          <h1 className="reader-title">
+            <span className="sr-only">TIP-{tip.number}: </span>
+            <TipRefs text={tip.title} />
+          </h1>
+          {byline.length > 0 && (
+            <p className="reader-byline">
+              {byline.map((part, i) => (
+                <span key={i}>
+                  {i > 0 && <span aria-hidden="true"> · </span>}
+                  {part}
+                </span>
+              ))}
+            </p>
+          )}
+          <p className="reader-links">
+            <a href={source} target="_blank" rel="noopener noreferrer">
+              {tip.pr ? `Proposed in PR #${tip.pr.number}` : 'View on GitHub'}
+              <ArrowUpRight />
+            </a>
+            {/* The Markdown route serves numbered TIPs, not suffixed proposals (1016-1). */}
+            {/^\d+$/.test(tip.number) && <a href={`/${tip.number}.md`}>Markdown</a>}
+          </p>
+        </header>
 
-        <AsideLayout
-          aside={
-            <ArticleRail
-              className="tip-rail"
-              github={source}
-              headings={headings.map((h) => ({ id: h.id, text: <ContentsLabel text={h.text} /> }))}
-              messages={{ contentsHeading: 'Contents', contents: 'Contents', gitHub: 'Source on GitHub' }}
-              title={`TIP-${tip.number}: ${tip.title}`}
-              url={`${Config.baseUrl}/${tip.number}`}
-            />
-          }
-        >
-          <ArticleBody className="tip-body" dangerouslySetInnerHTML={body} />
-        </AsideLayout>
+        <div className="reader-layout">
+          <ContentsRail headings={contents} />
+          <div className="reader-column">
+            <ContentsInline headings={contents} />
+            <ArticleBody className="tip-body" dangerouslySetInnerHTML={body} />
+          </div>
+        </div>
       </article>
       <Highlights targetSelector=".tip-body" />
       <Mermaid targetSelector=".tip-body" />
-    </Page>
+    </main>
   )
 }
 

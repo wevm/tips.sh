@@ -1,11 +1,9 @@
 import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
 import { Link } from '@tanstack/react-router'
-import { Footer } from '@tempoxyz/ds/marketing'
 import { NuqsAdapter } from 'nuqs/adapters/tanstack-router'
 import { lazy, Suspense } from 'react'
 
-import { ArrowUpRight, Wordmark } from '#/lib/Brand'
-import { RouterLink } from '#/lib/RouterLink'
+import { Wordmark } from '#/lib/Brand'
 import appCss from '../styles.css?url'
 
 const DevTools = import.meta.env.DEV
@@ -56,58 +54,47 @@ function RootComponent() {
       </a>
       <SiteHeader />
       <Outlet />
-      <Footer
-        groups={[
-          {
-            title: 'Proposals',
-            links: [
-              { href: '/', label: 'All TIPs' },
-              { href: tipsRepo, label: 'Propose a TIP' },
-            ],
-          },
-          {
-            title: 'Tempo',
-            links: [
-              { href: 'https://tempo.xyz', label: 'Tempo' },
-              { href: 'https://tempo.xyz/developers', label: 'Developers' },
-              { href: 'https://tempo.xyz/blog', label: 'Blog' },
-            ],
-          },
-          {
-            title: 'Source',
-            links: [
-              { href: 'https://github.com/tempoxyz/tempo', label: 'Tempo on GitHub' },
-              { href: 'https://github.com/wevm/tips.sh', label: 'This site on GitHub' },
-            ],
-          },
-        ]}
-        homeLabel="Tempo TIPs home"
-        legal={[{ href: 'https://tempo.xyz/privacy-policy', label: 'Privacy policy' }]}
-        linkRender={<RouterLink />}
-        socials={[
-          { href: 'https://x.com/tempo', label: 'X' },
-          { href: 'https://github.com/tempoxyz', label: 'GitHub' },
-        ]}
-      />
+      <SiteFooter />
     </NuqsAdapter>
   )
 }
 
+/** The wordmark and TIPs, centred, linking home. The page needs no other navigation. */
 function SiteHeader() {
   return (
-    <header className="page site-header">
-      <Link to="/" className="site-brand" aria-label="Tempo TIPs">
+    <header className="site-header">
+      <Link to="/" className="site-brand" aria-label="Tempo TIPs, all proposals">
         <Wordmark className="site-wordmark" />
         <span className="site-brand-rule" aria-hidden="true" />
         <span aria-hidden="true">TIPs</span>
       </Link>
-      <nav className="site-nav" aria-label="Site">
-        <a className="site-nav-link" href={tipsRepo} target="_blank" rel="noopener noreferrer">
-          GitHub
-          <ArrowUpRight />
-        </a>
-      </nav>
     </header>
+  )
+}
+
+const footerLinks = [
+  { href: tipsRepo, label: 'Propose a TIP' },
+  { href: 'https://github.com/tempoxyz/tempo', label: 'Tempo on GitHub' },
+  { href: 'https://tempo.xyz', label: 'tempo.xyz' },
+  { href: 'https://tempo.xyz/privacy-policy', label: 'Privacy' },
+]
+
+/** One centred line of plain links on the page's own ground. */
+function SiteFooter() {
+  return (
+    <footer className="site-footer">
+      <nav aria-label="Footer">
+        <ul className="site-footer-links">
+          {footerLinks.map((link) => (
+            <li key={link.href}>
+              <a href={link.href} target="_blank" rel="noopener noreferrer">
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </footer>
   )
 }
 

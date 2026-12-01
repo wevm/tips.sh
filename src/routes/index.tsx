@@ -5,15 +5,7 @@ import * as Tips from '#/lib/Tips.fns'
 import * as Search from '#/lib/Search.fns'
 import * as Config from '#/lib/Config'
 import { SearchIcon } from '#/lib/Brand'
-import {
-  Status,
-  TipNumber,
-  TipRefs,
-  compareStatus,
-  formatDate,
-  statusOf,
-  type Tone,
-} from '#/lib/Status'
+import { Status, TipNumber, TipRefs, compareStatus, statusOf, type Tone } from '#/lib/Status'
 import type * as SearchTypes from '#/lib/Search'
 import type * as TipTypes from '#/lib/Tips'
 
@@ -125,9 +117,6 @@ function SearchBox({
           autoComplete="off"
           spellCheck={false}
         />
-        <kbd className="search-key" aria-hidden="true">
-          /
-        </kbd>
       </label>
     </div>
   )
@@ -146,75 +135,61 @@ function FilterCount({ value, swap }: { value: number; swap: boolean }) {
 }
 
 /**
- * The status filters: DS small Tabs in one wrapping run, open work first.
- * A second press clears one. On a phone they fold into one row over the list.
+ * The status filters: one centred, wrapping line of plain words with their
+ * counts, All first. The selected one reads in black.
  */
 function Filters({
   filters,
   value,
+  total,
   onChange,
 }: {
   filters: Filter[]
   value: string
+  total: number
   onChange: (key: string) => void
 }) {
-  const [open, setOpen] = useState(false)
   const previous = useRef<Map<string, number> | null>(null)
   useEffect(() => {
     previous.current = new Map(filters.map((f) => [f.key, f.count]))
   })
-  const selected = filters.find((f) => f.key === value)
 
   return (
-    <div className="filters" role="group" aria-labelledby="filters-label">
-      <p className="filters-label" id="filters-label">
-        Status
-      </p>
+    <div className="filters" role="group" aria-label="Filter by status">
       <button
         type="button"
-        className="filters-toggle"
-        aria-expanded={open}
-        aria-controls="filters-list"
-        onClick={() => setOpen(!open)}
+        className="filter"
+        aria-pressed={value === ''}
+        aria-controls={listId}
+        onClick={() => onChange('')}
       >
-        <span className="filters-toggle-label">Status</span>
-        {selected && (
-          <span className="filters-toggle-value">
-            <span className="status" data-tone={selected.tone}>
-              {selected.label}
-            </span>
-          </span>
-        )}
+        All <FilterCount key={total} value={total} swap={false} />
       </button>
-      <div className="filters-list" id="filters-list">
-        <div className="filters-group">
-          {filters.map((f) => {
-            const pressed = value === f.key
-            const empty = f.count === 0 && !pressed
-            const before = previous.current?.get(f.key)
-            return (
-              <button
-                key={f.key}
-                type="button"
-                className="filter"
-                aria-pressed={pressed}
-                aria-controls={listId}
-                aria-disabled={empty || undefined}
-                onClick={() => {
-                  if (!empty) onChange(pressed ? '' : f.key)
-                }}
-              >
-                {f.label}
-                <FilterCount
-                  key={f.count}
-                  value={f.count}
-                  swap={before !== undefined && before !== f.count}
-                />
-              </button>
-            )
-          })}
-        </div>
-      </div>
+      {filters.map((f) => {
+        const pressed = value === f.key
+        const empty = f.count === 0 && !pressed
+        const before = previous.current?.get(f.key)
+        return (
+          <button
+            key={f.key}
+            type="button"
+            className="filter"
+            aria-pressed={pressed}
+            aria-controls={listId}
+            aria-disabled={empty || undefined}
+            onClick={() => {
+              if (!empty) onChange(pressed ? '' : f.key)
+            }}
+          >
+            {f.label}{' '}
+            <FilterCount
+              key={f.count}
+              value={f.count}
+              swap={before !== undefined && before !== f.count}
+            />
+          </button>
+        )
+      })}
     </div>
   )
 }
@@ -224,7 +199,6 @@ function TipRow({
   title,
   status,
   isPr,
-  createdAt,
   snippet,
   active,
 }: {
@@ -232,7 +206,6 @@ function TipRow({
   title: string
   status: string
   isPr?: boolean
-  createdAt?: string
   snippet?: string
   active?: boolean
 }) {
@@ -256,11 +229,6 @@ function TipRow({
       <span className="tip-row-status">
         <Status status={status} isPr={isPr} />
       </span>
-      {createdAt && (
-        <time className="tip-row-date" dateTime={createdAt}>
-          {formatDate(createdAt)}
-        </time>
-      )}
       {snippet && (
         <p className="tip-row-snippet" dangerouslySetInnerHTML={{ __html: snippetHtml(snippet) }} />
       )}
@@ -300,7 +268,6 @@ function TipList({
             title={row.title}
             status={row.status}
             isPr={row.isPr}
-            createdAt={row.createdAt}
             snippet={row.snippet}
             active={i === activeIndex}
           />
@@ -453,71 +420,64 @@ function TipsIndex() {
   const listKey = `${activeStatus}|${isSearching ? resultsFor : ''}`
 
   return (
-    <main className="page index" id="content">
-      <header className="page-grid index-lead">
-        <div className="index-lead-lines">
-          <h1 className="index-title">Tempo Improvement Proposals</h1>
-          <p className="index-subtitle">
-            A collection of specifications defining protocol changes and enhancements to the Tempo
-            blockchain.
-          </p>
-        </div>
+    <main className="index" id="content">
+      <header className="index-lead">
+        <h1 className="index-title">Tempo Improvement Proposals</h1>
+        <p className="index-subtitle">
+          A collection of specifications defining protocol changes and enhancements to the Tempo
+          blockchain.
+        </p>
       </header>
 
-      <div className="page-grid index-body">
-        <div className="index-rail">
-          <SearchBox
-            value={query}
-            activeId={activeId}
-            onChange={setQuery}
-            onArrow={(dir) => {
-              if (!visibleResults.length) return
-              setActiveIndex((prev) => {
-                if (dir === 'down') return prev < visibleResults.length - 1 ? prev + 1 : 0
-                return prev > 0 ? prev - 1 : visibleResults.length - 1
+      <div className="index-controls">
+        <SearchBox
+          value={query}
+          activeId={activeId}
+          onChange={setQuery}
+          onArrow={(dir) => {
+            if (!visibleResults.length) return
+            setActiveIndex((prev) => {
+              if (dir === 'down') return prev < visibleResults.length - 1 ? prev + 1 : 0
+              return prev > 0 ? prev - 1 : visibleResults.length - 1
+            })
+          }}
+          onCommit={() => {
+            if (activeIndex >= 0 && activeIndex < visibleResults.length) {
+              navigate({
+                to: '/$tipId',
+                params: { tipId: visibleResults[activeIndex].number },
               })
-            }}
-            onCommit={() => {
-              if (activeIndex >= 0 && activeIndex < visibleResults.length) {
-                navigate({
-                  to: '/$tipId',
-                  params: { tipId: visibleResults[activeIndex].number },
-                })
-              }
-            }}
-          />
-          <Filters
-            filters={filters}
-            value={activeStatus}
-            onChange={(key) => {
-              setStatus(key || null)
-              setActiveIndex(-1)
-            }}
-          />
-        </div>
-
-        <section
-          className="index-list"
-          id={listId}
-          aria-label="List of Tempo Improvement Proposals"
-        >
-          <p className="sr-only" aria-live="polite">
-            {announcement}
-          </p>
-          {pending ? (
-            <p className="tip-list-empty">Searching…</p>
-          ) : isSearching && rows.length === 0 ? (
-            <p className="tip-list-empty">No results found.</p>
-          ) : (
-            <TipList
-              key={listKey}
-              rows={rows}
-              entering={painted.current}
-              activeIndex={isSearching ? activeIndex : -1}
-            />
-          )}
-        </section>
+            }
+          }}
+        />
+        <Filters
+          filters={filters}
+          value={activeStatus}
+          total={(isSearching && results ? resultRows : tipRows).length}
+          onChange={(key) => {
+            setStatus(key || null)
+            setActiveIndex(-1)
+          }}
+        />
       </div>
+
+      <section className="index-list" id={listId} aria-label="List of Tempo Improvement Proposals">
+        <p className="sr-only" aria-live="polite">
+          {announcement}
+        </p>
+        {pending ? (
+          <p className="tip-list-empty">Searching…</p>
+        ) : isSearching && rows.length === 0 ? (
+          <p className="tip-list-empty">No results found.</p>
+        ) : (
+          <TipList
+            key={listKey}
+            rows={rows}
+            entering={painted.current}
+            activeIndex={isSearching ? activeIndex : -1}
+          />
+        )}
+      </section>
     </main>
   )
 }
