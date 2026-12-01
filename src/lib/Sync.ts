@@ -187,7 +187,9 @@ async function fetchPrTips(githubFetch: GithubFetch, kv?: KVNamespace): Promise<
     const res = await githubFetch(
       `https://api.github.com/repos/tempoxyz/tempo/pulls?state=open&per_page=100&page=${page}`,
     )
-    if (!res.ok) break
+    // An incomplete PR list would drop every proposal from the site, so fail the
+    // sync and keep the last good snapshot instead (e.g. GitHub rate limits).
+    if (!res.ok) throw new Error(`GitHub pulls API error: ${res.status}`)
     const prs = (await res.json()) as typeof allPrs
     if (prs.length === 0) break
     allPrs.push(...prs)
@@ -202,9 +204,10 @@ async function fetchPrTips(githubFetch: GithubFetch, kv?: KVNamespace): Promise<
   // Process each PR in isolation: a single failure must not discard the
   // entire list (e.g. fork PR with deleted branch, transient 5xx, etc.).
   for (const pr of tipPrs) {
+    const cacheKey = `tips:pr:v${prCacheVersion}:${pr.number}`
+    let cached: CachedPrTips | null | undefined
     try {
-      const cacheKey = `tips:pr:v${prCacheVersion}:${pr.number}`
-      const cached = await kv?.get<CachedPrTips>(cacheKey, 'json')
+      cached = await kv?.get<CachedPrTips>(cacheKey, 'json')
       if (cached?.sha === pr.head.sha) {
         results.push(...cached.rows)
         continue
@@ -231,11 +234,23 @@ async function fetchPrTips(githubFetch: GithubFetch, kv?: KVNamespace): Promise<
         )
       }
       results.push(...rows)
-      await kv?.put(cacheKey, JSON.stringify({ sha: pr.head.sha, rows }), {
-        expirationTtl: prCacheTtl,
-      })
+      // A cache-write failure must not fall through to the cached-rows
+      // fallback below, which would duplicate this PR's rows.
+      try {
+        await kv?.put(cacheKey, JSON.stringify({ sha: pr.head.sha, rows }), {
+          expirationTtl: prCacheTtl,
+        })
+      } catch (e) {
+        console.warn(`[sync] caching PR #${pr.number} failed: ${(e as Error).message}`)
+      }
     } catch (e) {
-      console.warn(`[sync] skipping PR #${pr.number}: ${(e as Error).message}`)
+      // Keep serving the last inspected revision rather than dropping the PR.
+      if (cached) {
+        console.warn(`[sync] using cached PR #${pr.number}: ${(e as Error).message}`)
+        results.push(...cached.rows)
+      } else {
+        console.warn(`[sync] skipping PR #${pr.number}: ${(e as Error).message}`)
+      }
     }
   }
 
