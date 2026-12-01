@@ -234,9 +234,15 @@ async function fetchPrTips(githubFetch: GithubFetch, kv?: KVNamespace): Promise<
         )
       }
       results.push(...rows)
-      await kv?.put(cacheKey, JSON.stringify({ sha: pr.head.sha, rows }), {
-        expirationTtl: prCacheTtl,
-      })
+      // A cache-write failure must not fall through to the cached-rows
+      // fallback below, which would duplicate this PR's rows.
+      try {
+        await kv?.put(cacheKey, JSON.stringify({ sha: pr.head.sha, rows }), {
+          expirationTtl: prCacheTtl,
+        })
+      } catch (e) {
+        console.warn(`[sync] caching PR #${pr.number} failed: ${(e as Error).message}`)
+      }
     } catch (e) {
       // Keep serving the last inspected revision rather than dropping the PR.
       if (cached) {

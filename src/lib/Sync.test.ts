@@ -494,6 +494,14 @@ describe('fetchAllTips', () => {
       headSha = 'sha-2'
       filesFail = true
       expect((await fetchAllTips(undefined, kv))?.map((tip) => tip.number)).toEqual(['1161'])
+
+      // A fresh inspection whose cache write fails keeps only the fresh rows.
+      headSha = 'sha-3'
+      filesFail = false
+      kv.put = async () => {
+        throw new Error('KV unavailable')
+      }
+      expect((await fetchAllTips(undefined, kv))?.map((tip) => tip.number)).toEqual(['1161'])
     } finally {
       globalThis.fetch = originalFetch
     }
