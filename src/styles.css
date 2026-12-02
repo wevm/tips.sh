@@ -1095,10 +1095,10 @@ a {
 
 .tip-body.tip-body > h4 {
   margin-block: var(--reader-h4-above) var(--tds-spacing-12);
-  color: var(--tds-color-content-secondary);
-  font-size: 14px;
-  line-height: 20px;
-  letter-spacing: 0.06em;
+  color: var(--tds-color-content-primary);
+  font-size: 15px;
+  line-height: 22px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
