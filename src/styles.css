@@ -71,6 +71,7 @@
   --tds-font-family-mono: 'Tempo JetBrains Mono', monospace;
   --tds-font-weight-regular: 400;
   --tds-font-weight-book: 500;
+  --tds-font-weight-demi: 600;
 
   /* Type: size and line height. Display and headings step up at 768, 1024
      and 1512 (below); body and utility sets hold one size. */
@@ -389,8 +390,8 @@ body {
   font: var(--tds-font-b1);
   letter-spacing: var(--tds-tracking-b1);
   overflow-x: clip;
-  /* Pilat in Book, and Demi only where h3 asks for it: no faux bold for
-     strong or th. */
+  /* Pilat in Book, with Demi for h3 and emphasis (strong, b): no faux
+     bold. */
   font-synthesis-weight: none;
 }
 
@@ -1088,7 +1089,7 @@ a {
 .tip-body.tip-body > h3 {
   margin-block: var(--reader-h3-above) var(--reader-h3-below);
   font-size: var(--reader-size);
-  font-weight: 600;
+  font-weight: var(--tds-font-weight-demi);
   line-height: var(--reader-leading);
   letter-spacing: var(--tds-tracking-prose);
 }
@@ -1187,6 +1188,12 @@ a {
 
 .tip-body.tip-body [data-article-table] th {
   font-weight: var(--tds-font-weight-book);
+}
+
+/* Emphasis: **bold** in a TIP sets in Pilat Demi, in running text, lists,
+   quotes and table cells alike. */
+.tip-body.tip-body :is(strong, b) {
+  font-weight: var(--tds-font-weight-demi);
 }
 
 /* Code in a cell never wraps, a step under the cell's text; a cell of running words keeps
