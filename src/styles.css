@@ -1,535 +1,1438 @@
 @import 'tailwindcss';
 
-/* ── LaTeX Article Theme for TIP Explorer ── */
+/* ── tips.sh on DS Marketing ───────────────────────────────────────────────
+   A reader: a centred header, one column of reading text, plain-text
+   contents and a one-line footer. The TIP text is DS Marketing's
+   ArticleBody (@tempoxyz/ds/marketing), set at reader size. This sheet
+   holds the page around it and what a TIP needs past it: code chips, part
+   rules, tables of code values, maths, diagrams and their viewer, and
+   highlights. Its custom properties copy DS Marketing's --tds-* tokens. */
 
-/* ── Computer Modern Unicode (CMU) Serif — the LaTeX font ── */
+/* ── Fonts ── */
 @font-face {
-  font-family: 'CMU Serif';
-  src: url('/fonts/cmunrm.ttf') format('truetype');
+  font-family: 'Inter';
+  src: url('/fonts/inter/InterVariable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Pilat';
+  src: url('/fonts/pilat/Pilat-Book.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+/* Demi sets h3 only: a run-in heading at the body size. */
+@font-face {
+  font-family: 'Pilat';
+  src: url('/fonts/pilat/Pilat-Demi.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Tempo JetBrains Mono';
+  src: url('/fonts/tempo-jetbrains-mono/TempoJetBrainsMono-Regular.woff2') format('woff2');
   font-style: normal;
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
-  font-family: 'CMU Serif';
-  src: url('/fonts/cmunsl.ttf') format('truetype');
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'CMU Serif';
-  src: url('/fonts/cmunbx.ttf') format('truetype');
+  font-family: 'Tempo JetBrains Mono';
+  src: url('/fonts/tempo-jetbrains-mono/TempoJetBrainsMono-Medium.woff2') format('woff2');
   font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'CMU Serif';
-  src: url('/fonts/cmunbl.ttf') format('truetype');
-  font-style: italic;
-  font-weight: 700;
+  font-weight: 500;
   font-display: swap;
 }
 
-/* ── Custom Properties ── */
+/* Values below are DS Marketing tokens under their --tds-* names. --tip-*
+   names are this site's compositions of those tokens, never new values. */
+
+/* ── Tokens ─────────────────────────────────────────────────────────────── */
+
+/* An element's own radius. It doesn't inherit, so a rounded box never rounds
+   what's inside it. */
+@property --corner-radius {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* DS Marketing's table edge fade: how much of each cut edge fades, set by the
+   scroll position. */
+@property --table-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --table-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
 :root {
-  --font-serif: 'CMU Serif', 'Computer Modern', Georgia, 'Times New Roman', serif;
-  --font-mono:
-    'JetBrains Mono', 'CMU Typewriter Text', 'Latin Modern Mono', 'Courier New', monospace;
+  --tds-font-family-sans: Inter, Arial, sans-serif;
+  --tip-font-family-heading: Pilat, Arial, sans-serif;
+  --tds-font-family-mono: 'Tempo JetBrains Mono', monospace;
+  --tds-font-weight-regular: 400;
+  --tds-font-weight-book: 500;
+  --tds-font-weight-demi: 600;
 
-  --color-bg: #fdfdfd;
-  --color-text: #111;
-  --color-text-muted: #555;
-  --color-rule: #333;
-  --color-rule-light: #ccc;
-  --color-code-bg: #f5f5f0;
-  --color-code-border: #e0ddd4;
-  --color-blockquote-border: #999;
-  --color-link: #1a0dab;
+  /* Type: size and line height. Display and headings step up at 768, 1024
+     and 1512 (below); body and utility sets hold one size. */
+  --tds-type-hero-size: clamp(36px, 1.6667vw + 29.333px, 72px);
+  --tds-type-hero-line-height: 0.95;
+  --tds-type-h1-size: 32px;
+  --tds-type-h1-line-height: 36px;
+  --tds-type-h2-size: 24px;
+  --tds-type-h2-line-height: 110%;
+  --tds-type-h3-size: 20px;
+  --tds-type-h3-line-height: 110%;
+  --tds-type-h4-size: 16px;
+  --tds-type-h4-line-height: 120%;
+  --tds-type-subhead-size: 16px;
+  --tds-type-subhead-line-height: 120%;
+  --tds-type-b1-size: 16px;
+  --tds-type-b1-line-height: 22px;
+  --tds-type-b1-paragraph-spacing: 12px;
+  --tds-type-prose-size: 16px;
+  --tds-type-prose-line-height: 22px;
+  --tds-type-b2-size: 14px;
+  --tds-type-b2-line-height: 20px;
+  --tds-type-b3-size: 12px;
+  --tds-type-b3-line-height: 16px;
+  --tds-type-nav-size: 14px;
+  --tds-type-nav-line-height: 16px;
+  --tds-type-mono-size: 10px;
+  --tds-type-mono-line-height: 14px;
 
-  --content-width: 680px;
-  --body-line-height: 1.8;
-  --body-font-size: 16px;
+  --tds-tracking-hero: -0.03em;
+  --tds-tracking-h1: -0.025em;
+  --tds-tracking-h2: -0.02em;
+  --tds-tracking-h3: -0.015em;
+  --tds-tracking-h4: 0.0015em;
+  --tds-tracking-subhead: 0.0015em;
+  --tds-tracking-b1: 0.0015em;
+  --tds-tracking-prose: 0.0015em;
+  --tds-tracking-b2: 0.0015em;
+  --tds-tracking-b3: 0.0015em;
+  --tds-tracking-nav: 0;
+  --tds-tracking-mono: 0.06em;
+
+  /* Shorthands. `font` doesn't reset letter-spacing, so each pairs with its
+     --tds-tracking-* value. */
+  --tds-font-hero: var(--tds-font-weight-book) var(--tds-type-hero-size) /
+    var(--tds-type-hero-line-height) var(--tip-font-family-heading);
+  --tds-font-h1: var(--tds-font-weight-book) var(--tds-type-h1-size) /
+    var(--tds-type-h1-line-height) var(--tip-font-family-heading);
+  --tds-font-h2: var(--tds-font-weight-book) var(--tds-type-h2-size) /
+    var(--tds-type-h2-line-height) var(--tip-font-family-heading);
+  --tds-font-h3: var(--tds-font-weight-book) var(--tds-type-h3-size) /
+    var(--tds-type-h3-line-height) var(--tip-font-family-heading);
+  --tds-font-h4: var(--tds-font-weight-book) var(--tds-type-h4-size) /
+    var(--tds-type-h4-line-height) var(--tip-font-family-heading);
+  --tds-font-subhead: var(--tds-font-weight-book) var(--tds-type-subhead-size) /
+    var(--tds-type-subhead-line-height) var(--tip-font-family-heading);
+  --tds-font-b1: var(--tds-font-weight-regular) var(--tds-type-b1-size) /
+    var(--tds-type-b1-line-height) var(--tds-font-family-sans);
+  --tds-font-prose: var(--tds-font-weight-regular) var(--tds-type-prose-size) /
+    var(--tds-type-prose-line-height) var(--tds-font-family-sans);
+  --tds-font-b2: var(--tds-font-weight-regular) var(--tds-type-b2-size) /
+    var(--tds-type-b2-line-height) var(--tds-font-family-sans);
+  --tds-font-b3: var(--tds-font-weight-regular) var(--tds-type-b3-size) /
+    var(--tds-type-b3-line-height) var(--tds-font-family-sans);
+  --tds-font-nav: var(--tds-font-weight-regular) var(--tds-type-nav-size) /
+    var(--tds-type-nav-line-height) var(--tds-font-family-sans);
+  --tds-font-mono: var(--tds-font-weight-regular) var(--tds-type-mono-size) /
+    var(--tds-type-mono-line-height) var(--tds-font-family-mono);
+
+  /* Colour roles. Hue reports status only. */
+  --tds-neutral-black: #000000;
+  --tds-neutral-white: #ffffff;
+  --tds-neutral-004: #f5f5f5;
+  --tds-accent-blue: #4471ed;
+  --tds-accent-green: #13a963;
+  --tds-color-content-primary: var(--tds-neutral-black);
+  --tds-color-content-prose: color-mix(in srgb, var(--tds-neutral-black) 80%, transparent);
+  --tds-color-content-secondary: color-mix(in srgb, var(--tds-neutral-black) 56%, transparent);
+  --tds-color-content-tertiary: color-mix(in srgb, var(--tds-neutral-black) 40%, transparent);
+  --tds-color-content-subtle: color-mix(in srgb, var(--tds-neutral-black) 16%, transparent);
+  --tds-color-line-primary: color-mix(in srgb, var(--tds-neutral-black) 16%, transparent);
+  --tds-color-line-secondary: color-mix(in srgb, var(--tds-neutral-black) 8%, transparent);
+  --tds-color-background-primary: var(--tds-neutral-004);
+  --tds-color-container-surface: color-mix(in srgb, var(--tds-neutral-black) 3%, transparent);
+  --tds-color-container-control: color-mix(in srgb, var(--tds-neutral-black) 4%, transparent);
+  --tds-color-container-marker: color-mix(in srgb, var(--tds-neutral-black) 6%, transparent);
+  --tds-color-control-tonal-hover: color-mix(in srgb, var(--tds-neutral-black) 12%, transparent);
+  --tds-color-control-tonal-press: color-mix(in srgb, var(--tds-neutral-black) 20%, transparent);
+  --tds-color-ring: var(--tds-neutral-black);
+  --tds-color-link: var(--tds-color-content-primary);
+  --tds-color-link-hover: var(--tds-color-content-secondary);
+  --tds-color-inverse-content-primary: var(--tds-neutral-004);
+  --tds-color-inverse-content-secondary: color-mix(
+    in srgb,
+    var(--tds-neutral-white) 60%,
+    transparent
+  );
+  /* The page's grey 3% darker, opaque, so a scroll fade can sit over it. */
+  --tds-surface-grey: color-mix(in srgb, var(--tds-neutral-black) 3%, var(--tds-neutral-004));
+  /* A shared highlight and the selection: DS's 20% shade, the step the
+     tonal press takes, so a marked passage reads on the page and on code
+     without a hue. */
+  --tip-highlight: color-mix(in srgb, var(--tds-neutral-black) 20%, transparent);
+
+  /* Space. */
+  --tds-spacing-2: 2px;
+  --tds-spacing-4: 4px;
+  --tds-spacing-8: 8px;
+  --tds-spacing-12: 12px;
+  --tds-spacing-16: 16px;
+  --tds-spacing-20: 20px;
+  --tds-spacing-24: 24px;
+  --tds-spacing-32: 32px;
+  --tds-spacing-40: 40px;
+  --tds-spacing-48: 48px;
+  --tds-spacing-64: 64px;
+  --tds-pair-b2-b2: 8px;
+  --tds-pair-title-body: 16px;
+  --tds-gap-heading: 24px;
+  --tds-gap-content: 32px;
+  --tds-gap-element: 24px;
+  --tds-section-xs: 24px;
+  --tds-section-sm: 40px;
+  --tds-section-md: 80px;
+  --tds-section-lg: 120px;
+  --tds-page-margin: 24px;
+  --tds-page-gutter: 20px;
+  --tds-page-columns: 4;
+  --tds-max-320: 320px;
+  --tds-max-360: 360px;
+  --tds-max-480: 480px;
+  --tds-max-600: 600px;
+  --tds-max-720: 720px;
+  --tds-max-1000: 1000px;
+  --tds-max-2560: 2560px;
+  --tds-radius-3xs: calc(2px * var(--corner-scale, 1));
+  --tds-radius-2xs: calc(8px * var(--corner-scale, 1));
+  --tds-radius-xs: calc(12px * var(--corner-scale, 1));
+  --tds-radius-sm: calc(16px * var(--corner-scale, 1));
+  --tds-radius-full: 999px;
+  --tds-border-regular: 1px;
+  --tds-ring-width: 2px;
+  --tds-ring-offset: 3px;
+  --tds-ring-offset-inline: 2px;
+  --tds-hit-min: 44px;
+  --tds-control-lg: 52px;
+  --tds-dot-sm: 6px;
+  --tds-icon-sm: 16px;
+  --tds-blur-popover: 20px;
+
+  /* Motion roles. */
+  --tds-opacity-press: 0.65;
+  --tds-opacity-press-surface: 0.72;
+  --tds-opacity-recede: 0.56;
+  --tds-opacity-disabled: 0.4;
+  --tds-duration-press: 100ms;
+  --tds-duration-hover-in: 120ms;
+  --tds-duration-hover-out: 200ms;
+  --tds-duration-state: 200ms;
+  --tds-duration-surface-in: 200ms;
+  --tds-duration-surface-out: 120ms;
+  --tds-duration-swap: 150ms;
+  --tds-duration-disclose: 280ms;
+  --tds-duration-enter: 300ms;
+  --tds-stagger-enter: 25ms;
+  --tds-distance-enter: 8px;
+  --tds-distance-swap: 0.15em;
+  --tds-distance-nudge: 0.15em;
+  --tds-blur-soften: 2px;
+  --tds-scale-surface-in: 0.97;
+  --tds-scale-surface-out: 0.99;
+  --tds-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --tds-ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --tds-ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --tds-ease-linear: linear;
+
+  /* This site's compositions. */
+  --tip-header-height: calc(var(--tds-spacing-64) + var(--tds-spacing-8));
+  /* How far a box's padding hangs past the text's edge: half the margin on
+     each side on a phone, the gutter before the text from 768. The text's
+     marks set their own offsets. */
+  --tip-hang: calc(var(--tds-page-margin) / 2);
+  /* The narrowest a table cell of running words gets, its end padding
+     included: 144 on a phone, 128 from 768, so a table on the 600 measure
+     fits four such columns. */
+  --tip-cell-min: calc(var(--tds-spacing-48) * 3);
 }
 
-/* ── Base ── */
+@media (width >= 768px) {
+  :root {
+    --tds-type-h1-size: 40px;
+    --tds-type-h1-line-height: 44px;
+    --tds-type-h2-size: 30px;
+    --tds-type-h3-size: 26px;
+    --tds-type-h4-size: 18px;
+    --tds-type-subhead-size: 18px;
+    --tds-tracking-hero: -0.033em;
+    --tds-tracking-h1: -0.027em;
+    --tds-tracking-h2: -0.022em;
+    --tds-tracking-h3: -0.017em;
+    --tds-tracking-h4: -0.004em;
+    --tds-tracking-subhead: -0.004em;
+    --tds-page-margin: 48px;
+    --tds-page-gutter: 24px;
+    --tds-page-columns: 6;
+    --tip-hang: var(--tds-page-gutter);
+    --tip-cell-min: calc(var(--tds-spacing-64) * 2);
+  }
+}
+
+@media (width >= 1024px) {
+  :root {
+    --tds-type-h1-size: 48px;
+    --tds-type-h1-line-height: 52px;
+    --tds-type-h2-size: 36px;
+    --tds-type-h3-size: 30px;
+    --tds-type-h4-size: 20px;
+    --tds-type-subhead-size: 24px;
+    --tds-type-subhead-line-height: 28px;
+    --tds-type-prose-line-height: 24px;
+    --tds-tracking-hero: -0.035em;
+    --tds-tracking-h1: -0.028em;
+    --tds-tracking-h2: -0.023em;
+    --tds-tracking-h3: -0.018em;
+    --tds-tracking-h4: -0.008em;
+    --tds-tracking-subhead: -0.008em;
+    --tds-pair-title-body: 24px;
+    --tds-gap-heading: 32px;
+    --tds-gap-content: 48px;
+    --tds-gap-element: 32px;
+    --tds-section-xs: 32px;
+    --tds-section-sm: 64px;
+    --tds-section-md: 100px;
+    --tds-section-lg: 160px;
+    --tds-page-margin: 80px;
+    --tds-page-columns: 12;
+  }
+}
+
+@media (width >= 1512px) {
+  :root {
+    --tds-type-h1-size: 56px;
+    --tds-type-h1-line-height: 62px;
+    --tds-type-h2-size: 42px;
+    --tds-type-h3-size: 36px;
+    --tds-type-h4-size: 22px;
+    --tds-tracking-hero: -0.037em;
+    --tds-tracking-h1: -0.03em;
+    --tds-tracking-h2: -0.025em;
+    --tds-tracking-h3: -0.02em;
+    --tds-tracking-h4: -0.012em;
+    --tds-tracking-subhead: -0.012em;
+  }
+}
+
+/* Reduced motion: fades run 100ms or less and nothing travels. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --tds-duration-hover-in: 100ms;
+    --tds-duration-hover-out: 100ms;
+    --tds-duration-state: 100ms;
+    --tds-duration-surface-in: 100ms;
+    --tds-duration-surface-out: 100ms;
+    --tds-duration-swap: 100ms;
+    --tds-duration-disclose: 100ms;
+    --tds-duration-enter: 0ms;
+    --tds-stagger-enter: 0ms;
+    --tds-distance-enter: 0px;
+    --tds-distance-swap: 0px;
+    --tds-distance-nudge: 0px;
+    --tds-scale-surface-in: 1;
+    --tds-scale-surface-out: 1;
+  }
+}
+
+/* Squircles where corner-shape works, at DS's 1.84 scale. A pill or a dot
+   that must stay round says so itself. */
+@supports (corner-shape: squircle) {
+  :root {
+    --corner-scale: 1.84;
+  }
+
+  :where(*),
+  :where(*)::before,
+  :where(*)::after {
+    corner-shape: squircle;
+  }
+}
+
+/* ── Base ───────────────────────────────────────────────────────────────── */
+
 html {
-  font-size: var(--body-font-size);
+  background: var(--tds-color-background-primary);
+  color: var(--tds-color-content-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  text-size-adjust: 100%;
+  interpolate-size: allow-keywords;
+  /* Scrolling a focused box into view stops 16 short of the screen's
+     edges, so a ring drawn outside the box stays whole. Anchors take the 16
+     back out of their own margin. */
+  scroll-padding-block: var(--tds-spacing-16);
 }
 
+/* clip, not hidden, and on body only: hidden would make a scroll container
+   and stop the rails sticking. */
 body {
-  margin: 0;
-  font-family: var(--font-serif);
-  line-height: var(--body-line-height);
-  color: var(--color-text);
-  background: var(--color-bg);
-  overflow-x: hidden;
-}
-
-/* ── Typography ── */
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-family: var(--font-serif);
-  font-weight: 700;
-  line-height: 1.3;
-  color: var(--color-text);
-  margin-top: 2em;
-  margin-bottom: 0.6em;
-}
-
-h1 {
-  font-size: 1.8rem;
-}
-h2 {
-  font-size: 1.4rem;
-}
-h3 {
-  font-size: 1.15rem;
-}
-h4 {
-  font-size: 1.05rem;
-}
-
-p {
-  margin: 0 0 1em;
-  text-align: justify;
-  hyphens: auto;
+  min-block-size: 100dvh;
+  background: var(--tds-color-background-primary);
+  color: var(--tds-color-content-primary);
+  font: var(--tds-font-b1);
+  letter-spacing: var(--tds-tracking-b1);
+  overflow-x: clip;
+  /* The font files supply real semibold emphasis and Demi headings. */
+  font-synthesis-weight: none;
 }
 
 a {
-  color: var(--color-link);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 2px;
+  color: inherit;
+  text-decoration: none;
 }
 
-a:hover {
-  text-decoration-thickness: 2px;
+/* The ring: 2px, 3px outside, in the ground's text colour. */
+:focus-visible {
+  outline: var(--tds-ring-width) solid var(--tds-color-ring);
+  outline-offset: var(--tds-ring-offset);
 }
 
-/* ── Horizontal Rules ── */
-hr {
-  border: none;
-  border-top: 0.5px solid var(--color-rule);
-  margin: 2em 0;
+::selection {
+  background-color: var(--tip-highlight);
+  color: inherit;
 }
 
-/* ── Code ── */
-code {
-  font-family: var(--font-mono);
-  font-size: 0.85em;
-  background: var(--color-code-bg);
-  padding: 0.15em 0.35em;
-  border-radius: 3px;
-  word-break: break-all;
-}
-
-pre {
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
-  line-height: 1.55;
-  background: var(--color-code-bg);
-  border: 1px solid var(--color-code-border);
-  border-radius: 4px;
-  padding: 1em 1.2em;
-  overflow-x: auto;
-  margin: 1.5em 0;
-}
-
-pre code {
-  background: none;
+.sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
   padding: 0;
-  border-radius: 0;
-  font-size: inherit;
-  word-break: normal;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border-width: 0;
 }
 
-/* Shiki code blocks */
-.shiki {
-  background: var(--color-code-bg) !important;
-  border: 1px solid var(--color-code-border);
-  border-radius: 4px;
-  padding: 1em 1.2em;
-  overflow-x: auto;
-  margin: 1.5em 0;
+/* A TIP reference (TIP-20, TIP-1016-1) never splits at its hyphen. */
+.tip-ref {
+  white-space: nowrap;
 }
 
-.shiki code {
-  background: none;
-  padding: 0;
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
-  line-height: 1.55;
+/* ── Status and numbers ─────────────────────────────────────────────────── */
+
+/* A variant's suffix (1016-1) as a superscript at the mono utility size. */
+.tip-number sup {
+  position: relative;
+  inset-block-start: -0.5em;
+  font-size: var(--tds-type-mono-size);
+  line-height: 0;
+  vertical-align: baseline;
 }
 
-/* ── Blockquotes ── */
-blockquote {
-  margin: 1.5em 0;
-  padding: 0.4em 0 0.4em 1.5em;
-  border-left: 3px solid var(--color-blockquote-border);
-  color: var(--color-text-muted);
-  font-style: italic;
+/* ── Reader: header, index, TIP page and footer ─────────────────────────────
+   One quiet column on the page ground. The header, titles and footer centre;
+   running text reads left-aligned in a measure of about 66 characters. */
+
+:root {
+  /* The reading column, the type it reads in, and the heading scale
+     above it, phone first. */
+  --reader-measure: 680px;
+  --reader-size: var(--tds-type-b1-size);
+  --reader-leading: 26px;
+  --reader-font: var(--tds-font-weight-regular) var(--reader-size) / var(--reader-leading)
+    var(--tds-font-family-sans);
+  --reader-paragraph: 16px;
+  --reader-quiet: var(--tds-color-content-secondary);
+  --reader-part-size: 28px;
+  --reader-part-leading: 36px;
+  --reader-part-above: 64px;
+  --reader-part-rule: 24px;
+  --reader-part-below: 24px;
+  --reader-h2-size: 24px;
+  --reader-h2-leading: 32px;
+  --reader-h2-above: 48px;
+  --reader-h2-below: 16px;
+  --reader-h3-above: 40px;
+  --reader-h3-below: 8px;
+  --reader-h4-above: 32px;
 }
 
-blockquote p:last-child {
-  margin-bottom: 0;
+@media (width >= 768px) {
+  :root {
+    --reader-part-size: 36px;
+    --reader-part-leading: 44px;
+    --reader-part-above: 80px;
+    --reader-part-rule: 32px;
+    --reader-part-below: 32px;
+    --reader-h2-size: 28px;
+    --reader-h2-leading: 36px;
+    --reader-h2-above: 64px;
+    --reader-h2-below: 20px;
+    --reader-h3-above: 48px;
+    --reader-h3-below: 8px;
+    --reader-h4-above: 40px;
+  }
 }
 
-/* ── Tables (booktabs-style) ── */
-.tip-body table {
+/* Skip link: hidden above the page until a keyboard focuses it. */
+.skip-link {
+  position: absolute;
+  inset-block-start: var(--tds-spacing-16);
+  inset-inline-start: 50%;
+  z-index: 10;
+  padding-block: var(--tds-spacing-8);
+  padding-inline: var(--tds-spacing-16);
+  border-radius: var(--tds-radius-2xs);
+  background: var(--tds-color-content-primary);
+  color: var(--tds-color-inverse-content-primary);
+  font: var(--tds-font-b2);
+  letter-spacing: var(--tds-tracking-b2);
+  translate: -50% calc(-100% - var(--tds-spacing-32));
+}
+
+.skip-link:focus-visible {
+  translate: -50% 0;
+}
+
+/* Header: the wordmark and TIPs, centred, with room above and below. */
+.site-header {
+  display: flex;
+  justify-content: center;
+  padding-block: var(--tds-spacing-32);
+  padding-inline: var(--tds-page-margin);
+}
+
+.site-brand {
+  display: inline-flex;
+  align-items: center;
+  column-gap: var(--tds-spacing-12);
+  min-block-size: var(--tds-hit-min);
+  font: var(--tds-font-b2);
+  letter-spacing: var(--tds-tracking-b2);
+  transition: opacity var(--tds-duration-hover-out) var(--tds-ease-standard);
+}
+
+.site-wordmark {
   display: block;
+  block-size: 14px;
+  inline-size: auto;
+}
+
+.site-brand-rule {
+  inline-size: var(--tds-border-regular);
+  block-size: var(--tds-spacing-16);
+  background: var(--tds-color-line-primary);
+}
+
+/* Footer: one centred line of quiet links, on the page itself. */
+.site-footer {
+  padding-block: var(--tds-section-lg) var(--tds-spacing-64);
+  padding-inline: var(--tds-page-margin);
+}
+
+.site-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: var(--tds-spacing-32);
+  row-gap: var(--tds-spacing-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--tds-font-b2);
+  letter-spacing: var(--tds-tracking-b2);
+}
+
+.site-footer-links a,
+.contents-list a,
+.filter {
+  color: var(--reader-quiet);
+  transition: color var(--tds-duration-hover-out) var(--tds-ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .site-brand:hover {
+    opacity: var(--tds-opacity-recede);
+    transition-duration: var(--tds-duration-hover-in);
+  }
+
+  .site-footer-links a:hover,
+  .contents-list a:hover,
+  .filter:hover:not([aria-disabled='true']) {
+    color: var(--tds-color-content-primary);
+    transition-duration: var(--tds-duration-hover-in);
+  }
+}
+
+:is(.site-footer-links a, .contents-list a, .filter):active {
+  opacity: var(--tds-opacity-press-surface);
+  transition-duration: var(--tds-duration-press);
+}
+
+/* The status reads as a plain word. */
+.status {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+/* ── Index ── */
+
+.index {
+  padding-inline: var(--tds-page-margin);
+}
+
+.index-lead {
+  max-inline-size: var(--tds-max-600);
+  margin-inline: auto;
+  padding-block: var(--tds-section-md) var(--tds-spacing-48);
+  text-align: center;
+}
+
+.index-title {
+  margin: 0;
+  font: var(--tds-font-weight-book) clamp(32px, 3vw + 20px, 52px) / 1.05
+    var(--tip-font-family-heading);
+  letter-spacing: var(--tds-tracking-h1);
+  text-wrap: balance;
+}
+
+.index-subtitle {
+  margin: var(--tds-spacing-20) auto 0;
+  max-inline-size: var(--tds-max-480);
+  color: var(--tds-color-content-secondary);
+  font: var(--reader-font);
+  text-wrap: balance;
+}
+
+.index-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  row-gap: var(--tds-spacing-24);
+  max-inline-size: var(--reader-measure);
+  margin-inline: auto;
+  padding-block-end: var(--tds-spacing-48);
+}
+
+.field {
+  inline-size: min(100%, var(--tds-max-480));
+}
+
+/* The search: a quiet filled field, the one control the page needs. */
+.search {
+  --corner-radius: var(--tds-radius-2xs);
+  display: flex;
+  align-items: center;
+  column-gap: var(--tds-spacing-12);
+  block-size: var(--tds-control-lg);
+  padding-inline: var(--tds-spacing-20);
+  border-radius: var(--corner-radius);
+  background: var(--tds-color-container-control);
+  color: var(--tds-color-content-secondary);
+  cursor: text;
+  outline: var(--tds-ring-width) solid transparent;
+  outline-offset: var(--tds-ring-offset);
+  transition-property: background-color, outline-color;
+  transition-duration: var(--tds-duration-hover-out);
+  transition-timing-function: var(--tds-ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .search:hover:not(:has(.search-input:focus)) {
+    background: var(--tds-color-control-tonal-hover);
+    transition-duration: var(--tds-duration-hover-in);
+  }
+}
+
+.search:has(.search-input:focus) {
+  background: var(--tds-color-control-tonal-hover);
+}
+
+.search:has(.search-input:focus-visible) {
+  outline-color: var(--tds-color-ring);
+}
+
+.search-input {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tds-color-content-primary);
+  font: var(--tds-font-b1);
+  letter-spacing: var(--tds-tracking-b1);
+  text-overflow: ellipsis;
+  outline: none;
+}
+
+.search-input::placeholder {
+  color: var(--tds-color-content-secondary);
+  opacity: 1;
+}
+
+/* The status filters: plain words with their counts, the selected one in black. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: var(--tds-spacing-20);
+  row-gap: var(--tds-spacing-4);
+}
+
+.filter {
+  min-block-size: var(--tds-hit-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--tds-font-b2);
+  letter-spacing: var(--tds-tracking-b2);
+  cursor: pointer;
+}
+
+.filter[aria-pressed='true'] {
+  color: var(--tds-color-content-primary);
+}
+
+.filter[aria-disabled='true'] {
+  opacity: var(--tds-opacity-disabled);
+  cursor: not-allowed;
+}
+
+.filter-count {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes tip-swap {
+  from {
+    opacity: 0;
+    filter: blur(var(--tds-blur-soften));
+    translate: 0 var(--tds-distance-swap);
+  }
+}
+
+.filter-count[data-swap] {
+  display: inline-block;
+  animation: tip-swap var(--tds-duration-swap) var(--tds-ease-standard);
+}
+
+/* The list: number, title and status in one ruled column. */
+.index-list {
+  max-inline-size: var(--reader-measure);
+  margin-inline: auto;
+}
+
+.tip-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tip-list > li + li {
+  border-block-start: var(--tds-border-regular) solid var(--tds-color-line-secondary);
+}
+
+.tip-row {
+  display: grid;
+  grid-template-columns: 4.5em minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--tds-spacing-16);
+  row-gap: var(--tds-spacing-4);
+  padding-block: var(--tds-spacing-16);
+  transition: opacity var(--tds-duration-hover-out) var(--tds-ease-standard);
+}
+
+.tip-row-number {
+  color: var(--reader-quiet);
+  font: var(--tds-font-b2);
+  font-variant-numeric: tabular-nums;
+  /* An unnumbered proposal can use a long, hyphenated ID. */
+  overflow-wrap: anywhere;
+}
+
+.tip-row-title {
+  min-inline-size: 0;
+  font: var(--reader-font);
+  letter-spacing: var(--tds-tracking-prose);
+  text-wrap: pretty;
+  transition: color var(--tds-duration-hover-out) var(--tds-ease-standard);
+}
+
+.tip-row-status {
+  color: var(--tds-color-content-secondary);
+  font: var(--tds-font-b2);
+  letter-spacing: var(--tds-tracking-b2);
+  white-space: nowrap;
+}
+
+.tip-row-snippet {
+  grid-column: 2 / -1;
+  margin: 0;
+  color: var(--tds-color-content-secondary);
+  font: var(--tds-font-b2);
+  letter-spacing: var(--tds-tracking-b2);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.tip-row-snippet mark {
+  background: none;
+  color: var(--tds-color-content-primary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tip-row:hover .tip-row-title {
+    color: var(--tds-color-content-secondary);
+    transition-duration: var(--tds-duration-hover-in);
+  }
+}
+
+.tip-row:active {
+  opacity: var(--tds-opacity-press-surface);
+  transition-duration: var(--tds-duration-press);
+}
+
+/* The row the arrow keys pick in the search results. */
+.tip-row[data-active] .tip-row-title {
+  text-decoration-line: underline;
+  text-underline-offset: 4px;
+}
+
+.tip-list-empty {
+  margin: 0;
+  padding-block: var(--tds-spacing-48);
+  color: var(--tds-color-content-secondary);
+  text-align: center;
+}
+
+@keyframes tip-enter {
+  from {
+    opacity: 0;
+    translate: 0 var(--tds-distance-enter);
+  }
+}
+
+.tip-list[data-entering] > li {
+  animation: tip-enter var(--tds-duration-enter) var(--tds-ease-enter) backwards;
+  animation-delay: calc(min(var(--i, 0), 7) * var(--tds-stagger-enter));
+}
+
+/* On a phone the status moves under the title. */
+@media (width < 600px) {
+  .tip-row {
+    grid-template-columns: 3.5em minmax(0, 1fr);
+  }
+
+  .tip-row-status,
+  .tip-row-snippet {
+    grid-column: 2;
+  }
+}
+
+/* ── TIP page ── */
+
+.reader {
+  /* Keep a similar number of characters per line at the smaller type size. */
+  --reader-measure: var(--tds-max-600);
+  padding-inline: var(--tds-page-margin);
+}
+
+.reader-hero {
+  max-inline-size: 840px;
+  margin-inline: auto;
+  padding-block: var(--tds-section-md) var(--tds-spacing-64);
+  text-align: center;
+}
+
+.reader-eyebrow {
+  margin: 0 0 var(--tds-spacing-24);
+  color: var(--tds-color-content-secondary);
+  font: var(--tds-font-b2);
+  letter-spacing: var(--tds-tracking-b2);
+}
+
+.reader-title {
+  margin: 0;
+  font: var(--tds-font-weight-book) clamp(32px, 3vw + 20px, 56px) / 1.05
+    var(--tip-font-family-heading);
+  letter-spacing: var(--tds-tracking-h1);
+  text-wrap: balance;
+}
+
+.reader-byline {
+  margin: var(--tds-spacing-32) auto 0;
+  max-inline-size: var(--reader-measure);
+  color: var(--tds-color-content-secondary);
+  font: var(--reader-font);
+  letter-spacing: var(--tds-tracking-prose);
+  text-wrap: balance;
+}
+
+.reader-actions {
+  display: flex;
+  justify-content: center;
+  column-gap: var(--tds-spacing-8);
+  margin-block-start: var(--tds-spacing-24);
+}
+
+/* Icon buttons: 36 squircles at the 8 corner on the control fill, the
+   glyph at 16, a minimum 44 hit area. */
+.icon-button {
+  --corner-radius: var(--tds-radius-2xs);
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: var(--corner-radius);
+  background: var(--tds-color-container-control);
+  color: var(--tds-color-content-primary);
+  transition-property: background-color, scale;
+  transition-duration: var(--tds-duration-hover-out);
+  transition-timing-function: var(--tds-ease-standard);
+}
+
+.icon-button::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+.icon-button .icon {
+  inline-size: var(--tds-icon-sm);
+  block-size: var(--tds-icon-sm);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .icon-button:hover {
+    background: var(--tds-color-control-tonal-hover);
+    transition-duration: var(--tds-duration-hover-in);
+  }
+}
+
+.icon-button:active {
+  background: var(--tds-color-control-tonal-press);
+  scale: 0.97;
+  transition-duration: var(--tds-duration-press);
+}
+
+/* The text in its column, and from 1280px the contents in the margin
+   beside it, so the column stays centred on the page. */
+.reader-layout {
+  display: grid;
+  grid-template-columns: minmax(0, var(--reader-measure));
+  justify-content: center;
+}
+
+.reader-column {
+  min-inline-size: 0;
+}
+
+/* Contents, in plain text. */
+.contents-list {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--tds-spacing-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--tds-font-b2);
+  letter-spacing: var(--tds-tracking-b2);
+  text-wrap: pretty;
+}
+
+.contents-list li[data-level='3'] {
+  padding-inline-start: var(--tds-spacing-16);
+}
+
+.contents-list a[aria-current] {
+  color: var(--tds-color-content-primary);
+}
+
+/* In the rail, a 2px line in the gutter beside the section being read, at
+   the same place for every level. It fades between sections at the state pace. */
+.contents-rail .contents-list li {
+  position: relative;
+}
+
+.contents-rail .contents-list li::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--tds-spacing-12) * -1);
+  inline-size: var(--tds-spacing-2);
+  border-radius: var(--tds-spacing-2);
+  background: var(--tds-color-content-primary);
+  opacity: 0;
+  transition: opacity var(--tds-duration-state) var(--tds-ease-standard);
+}
+
+.contents-rail .contents-list li:has(> a[aria-current])::before {
+  opacity: 1;
+}
+
+.contents-rail {
+  display: none;
+}
+
+.contents-inline {
+  margin-block-end: var(--tds-spacing-16);
+}
+
+.contents-inline summary {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tds-hit-min);
+  color: var(--tds-color-content-secondary);
+  font: var(--tds-font-b2);
+  letter-spacing: var(--tds-tracking-b2);
+  list-style: none;
+  cursor: pointer;
+}
+
+.contents-inline summary::-webkit-details-marker {
+  display: none;
+}
+
+.contents-inline summary::after {
+  content: ' +';
+  white-space: pre;
+}
+
+.contents-inline[open] summary::after {
+  content: ' –';
+}
+
+.contents-inline nav {
+  padding-block: var(--tds-spacing-8) var(--tds-spacing-16);
+}
+
+@media (width >= 1280px) {
+  .reader-layout {
+    grid-template-columns: 1fr minmax(0, var(--reader-measure)) 1fr;
+    column-gap: var(--tds-spacing-64);
+  }
+
+  .reader-column {
+    grid-column: 2;
+  }
+
+  .contents-rail {
+    display: block;
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: end;
+    position: sticky;
+    inset-block-start: var(--tds-spacing-48);
+    align-self: start;
+    inline-size: min(100%, 240px);
+    max-block-size: calc(100dvh - var(--tds-spacing-48) * 2);
+    overflow-y: auto;
+    /* Room inside the scroll box for the links' focus rings. */
+    margin: calc(var(--tds-spacing-4) * -1);
+    padding: var(--tds-spacing-4);
+    padding-inline-start: var(--tds-spacing-16);
+    scrollbar-width: none;
+  }
+
+  .contents-inline {
+    display: none;
+  }
+}
+
+/* The text at reader size: 16px prose, headings a step above it, all in
+   the column's measure. ArticleBody reads these variables, so it keeps its
+   own block spacing. */
+.tip-body.tip-body {
+  --z-tds_2f_marketing-fontFamily-sans: var(--tds-font-family-sans);
+  --z-tds_2f_marketing-fontFamily-mono: var(--tds-font-family-mono);
+  --z-tds_2f_marketing-fontWeight-book: var(--tds-font-weight-regular);
+  --z-tds_2f_marketing-typography-heading-h3-fontFamily: var(--tip-font-family-heading);
+  --z-tds_2f_marketing-typography-heading-h4-fontFamily: var(--tip-font-family-heading);
+  --z-tds_2f_marketing-typography-heading-h3-fontWeight: var(--tds-font-weight-book);
+  --z-tds_2f_marketing-typography-heading-h4-fontWeight: var(--tds-font-weight-book);
+  --z-tds_2f_marketing-typography-body-prose-fontSize: var(--reader-size);
+  --z-tds_2f_marketing-typography-body-prose-lineHeight: var(--reader-leading);
+  --z-tds_2f_marketing-typography-body-b2-fontSize: var(--tds-type-b2-size);
+  --z-tds_2f_marketing-typography-body-b2-lineHeight: var(--tds-type-b2-line-height);
+  max-inline-size: var(--reader-measure);
+  margin-inline: auto;
+}
+
+/* Headings, from a part of the text (its own top level, such as
+   Specification) down to h6. Each level steps down in size and in the space
+   above it, and sits closer to the text it opens than to the text before
+   it. h3 is the body's style in Demi, and h4 a small capitalised label. */
+.tip-body.tip-body > :is(h2, h3, h4, h5, h6) {
+  color: var(--tds-color-content-primary);
+  font-weight: var(--tds-font-weight-book);
+  text-wrap: balance;
+}
+
+.tip-body.tip-body > h2[data-part] {
+  margin-block: var(--reader-part-above) var(--reader-part-below);
+  padding-block-start: var(--reader-part-rule);
+  border-block-start: var(--tds-border-regular) solid var(--tds-color-line-primary);
+  font-size: var(--reader-part-size);
+  line-height: var(--reader-part-leading);
+  letter-spacing: var(--tds-tracking-h1);
+}
+
+.tip-body.tip-body > h2:not([data-part]) {
+  margin-block: var(--reader-h2-above) var(--reader-h2-below);
+  font-size: var(--reader-h2-size);
+  line-height: var(--reader-h2-leading);
+  letter-spacing: var(--tds-tracking-h2);
+}
+
+.tip-body.tip-body > h3 {
+  margin-block: var(--reader-h3-above) var(--reader-h3-below);
+  font-size: var(--reader-size);
+  font-weight: var(--tds-font-weight-demi);
+  line-height: var(--reader-leading);
+  letter-spacing: var(--tds-tracking-prose);
+}
+
+.tip-body.tip-body > h4 {
+  margin-block: var(--reader-h4-above) var(--tds-spacing-12);
+  color: var(--tds-color-content-primary);
+  font-size: var(--tds-type-b2-size);
+  line-height: var(--tds-type-b2-line-height);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tip-body.tip-body > :is(h5, h6) {
+  margin-block: var(--reader-h4-above) var(--tds-spacing-8);
+  color: var(--tds-color-content-secondary);
+  font-size: var(--reader-size);
+  line-height: var(--reader-leading);
+  letter-spacing: var(--tds-tracking-prose);
+}
+
+/* A heading straight under another heading keeps it close. */
+.tip-body.tip-body > :is(h2, h3, h4) + :is(h3, h4, h5, h6) {
+  margin-block-start: var(--tds-spacing-16);
+}
+
+/* A line break between blocks is Markdown spacing, not text. */
+.tip-body.tip-body > br {
+  display: none;
+}
+
+.tip-body.tip-body > :first-child,
+.tip-body.tip-body > br:first-child + * {
+  margin-block-start: 0;
+}
+
+/* Paragraphs and lists are a short gap apart, about two thirds of a line. */
+.tip-body.tip-body > :is(p, ul, ol, blockquote) {
+  margin-block-end: var(--reader-paragraph);
+}
+
+/* Tables read a step under the prose, so rows of values stay compact. */
+.tip-body.tip-body > [data-article-table] {
+  font-size: var(--tds-type-b2-size);
+  line-height: var(--tds-type-b1-line-height);
+}
+
+@media (forced-colors: active) {
+  .search {
+    border: var(--tds-border-regular) solid ButtonText;
+  }
+
+  .filter[aria-pressed='true'],
+  .contents-list a[aria-current] {
+    text-decoration-line: underline;
+  }
+
+  .contents-rail .contents-list li::before {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}
+
+/* ── TIP text: what ArticleBody leaves to the site ─────────────────────── */
+
+/* Code reads as code: inline, Tempo JetBrains Mono on a chip of the marker
+   tint at a smoothed corner, where DS sets it as the words around it. The
+   doubled class outranks ArticleBody's own rule. */
+.tip-body.tip-body :not(pre) > code {
+  --corner-radius: calc(var(--tds-spacing-4) * var(--corner-scale, 1));
+  padding-block: var(--tds-spacing-2);
+  padding-inline: var(--tds-spacing-4);
+  border-radius: var(--corner-radius);
+  background: var(--tds-color-container-marker);
+  font-family: var(--tds-font-family-mono);
+  font-size: 0.875em;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* A heading's id lands clear of the fixed navigation. */
+.tip-body [id] {
+  scroll-margin-block-start: var(--tds-section-md);
+}
+
+/* Tables of code values. ArticleBody fixes equal columns at 600; a TIP's
+   tables set a column of names or values beside one of words, so their
+   columns follow what they hold, and a table that can't fit scrolls. */
+.tip-body.tip-body [data-article-table] table {
+  inline-size: auto;
+  min-inline-size: 100%;
+  table-layout: auto;
+}
+
+.tip-body.tip-body [data-article-table] th {
+  font-weight: var(--tds-font-weight-demi);
+}
+
+/* Markdown emphasis uses the semibold cut, including in lists and tables. */
+.tip-body.tip-body :is(strong, b) {
+  font-weight: var(--tds-font-weight-demi);
+}
+
+/* Code in a cell never wraps, a step under the cell's text; a cell of running words keeps
+   a readable width, and its code breaks at a name's joints (<wbr>), then
+   anywhere it must. */
+.tip-body.tip-body [data-article-table] :is(th, td) code {
+  font-size: 0.8125em;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.tip-body [data-article-table] td[data-wrap] {
+  min-inline-size: var(--tip-cell-min);
+}
+
+.tip-body.tip-body [data-article-table] td[data-wrap] code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.tip-body [data-article-table] table:has(td[data-wrap]) {
+  inline-size: 100%;
+}
+
+/* The author's column alignment (GFM) stands. */
+.tip-body.tip-body [data-article-table] :is(th, td)[align='right'] {
+  text-align: end;
+}
+
+.tip-body.tip-body [data-article-table] :is(th, td)[align='center'] {
+  text-align: center;
+}
+
+@media (width >= 768px) {
+  /* A short label or header holds its words in pairs, so a column squeezed
+     by running words beside it still reads two words a line. */
+  .tip-body table .pair {
+    white-space: nowrap;
+  }
+}
+
+/* A display equation scrolls on its own; its hidden MathML stays inside. */
+.tip-body .katex-display {
+  position: relative;
   overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
 }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 1.5em 0;
-  font-size: 0.92em;
-}
-
-thead {
-  border-top: 2px solid var(--color-rule);
-  border-bottom: 1px solid var(--color-rule);
-}
-
-thead th {
-  padding: 0.6em 0.8em;
-  text-align: left;
-  font-weight: 700;
-  font-family: var(--font-serif);
-}
-
-tbody td {
-  padding: 0.5em 0.8em;
-  border-bottom: none;
-}
-
-tbody tr:last-child {
-  border-bottom: 2px solid var(--color-rule);
-}
-
-tbody tr + tr {
-  border-top: 0.5px solid var(--color-rule-light);
-}
-
-/* ── Lists (LaTeX-style: bullet • for ul, decimal for ol) ── */
-.tip-body ul {
-  margin: 1em 0;
-  padding-left: 1.4em;
-  list-style-type: '\2013  ';
-}
-
-.tip-body ol {
-  margin: 1em 0;
-  padding-left: 1.4em;
-  list-style-type: decimal;
-}
-
-.tip-body ul ul {
-  list-style-type: '\2013  ';
-}
-.tip-body ul ul ul {
-  list-style-type: '\00B7  ';
-}
-
-.tip-body li {
-  margin-bottom: 0.3em;
-  display: list-item;
-}
-
-.tip-body li > p {
-  margin-bottom: 0.4em;
-}
-
-.tip-body li::marker {
-  font-size: 0.9em;
-}
-
-/* ── KaTeX inline math — match body text size ── */
+/* Math at the text's size; a display equation starts on the text's edge
+   and scrolls on its own. */
 .tip-body .katex {
   font-size: 1em;
 }
 
-/* ── Images ── */
-img {
-  max-width: 100%;
-  height: auto;
+.tip-body .katex-display {
+  margin: 0;
+  padding-block: var(--tds-spacing-4);
+  overflow-y: hidden;
 }
 
-figure {
-  margin: 2em 0;
-  text-align: center;
+.tip-body .katex-display > .katex {
+  text-align: start;
 }
 
-figcaption {
-  font-size: 0.88em;
-  color: var(--color-text-muted);
-  margin-top: 0.5em;
+/* Code blocks: ArticleBody's box, on the marker tint (6% black) the inline
+   chips use, since its surface grey doesn't show on the page. Shiki colours
+   none of it. */
+.tip-body .code-block > pre {
+  margin: 0;
 }
 
-/* ── TIP Article Layout ── */
-.tip-layout {
-  position: relative;
+.tip-body.tip-body pre {
+  --shiki-background: var(--tds-color-container-marker);
+  background-color: var(--tds-color-container-marker);
 }
 
-.tip-article {
-  max-width: var(--content-width);
-  margin: 0 auto;
-  padding: 3rem 1.5rem 5rem;
-  overflow-wrap: break-word;
-  word-wrap: break-word;
+.shiki {
+  --shiki-foreground: var(--tds-color-content-prose);
+  --shiki-background: transparent;
+  --shiki-token-keyword: var(--tds-color-content-primary);
+  --shiki-token-function: var(--tds-color-content-primary);
+  --shiki-token-constant: var(--tds-color-content-primary);
+  --shiki-token-parameter: var(--tds-color-content-prose);
+  --shiki-token-string: var(--tds-color-content-prose);
+  --shiki-token-string-expression: var(--tds-color-content-prose);
+  --shiki-token-comment: var(--tds-color-content-secondary);
+  --shiki-token-punctuation: var(--tds-color-content-secondary);
+  --shiki-token-link: var(--tds-color-content-primary);
+  --shiki-token-inserted: var(--tds-color-content-primary);
+  --shiki-token-deleted: var(--tds-color-content-secondary);
 }
 
-/* ── Table of Contents (right margin, LaTeX style) ── */
-.tip-toc {
-  display: none;
+.shiki span[style*='--shiki-token-keyword'] {
+  font-weight: var(--tds-font-weight-book);
 }
 
-@media (min-width: 1240px) {
-  .tip-toc {
-    display: block;
-    position: fixed;
-    top: 3rem;
-    right: 2rem;
-    width: 240px;
-    max-height: calc(100vh - 4rem);
-    overflow-y: auto;
-    scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(
-      to bottom,
-      transparent 0,
-      #000 2rem,
-      #000 calc(100% - 2rem),
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      to bottom,
-      transparent 0,
-      #000 2rem,
-      #000 calc(100% - 2rem),
-      transparent 100%
-    );
-  }
-
-  .tip-toc::-webkit-scrollbar {
-    display: none;
-  }
-
-  .tip-toc-inner {
-    font-family: var(--font-serif);
-    font-size: 0.85rem;
-    line-height: 1.45;
-    color: var(--color-text-muted);
-    padding: 1rem 0.5rem 1rem 0;
-  }
-
-  .tip-toc-title {
-    font-style: italic;
-    font-size: 0.85rem;
-    color: var(--color-text);
-    margin: 0 0 0.6em;
-    letter-spacing: 0.02em;
-  }
-
-  .tip-toc-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    border-left: 0.5px solid var(--color-rule-light);
-  }
-
-  .tip-toc-item {
-    margin: 0;
-  }
-
-  .tip-toc-item a {
-    display: flex;
-    gap: 0.5em;
-    padding: 0.15em 0 0.15em 0.8em;
-    color: inherit;
-    text-decoration: none;
-    border-left: 1.5px solid transparent;
-    margin-left: -0.75px;
-    transition: color 0.12s ease, border-color 0.12s ease;
-  }
-
-  .tip-toc-item a:hover {
-    color: var(--color-text);
-  }
-
-  .tip-toc-item.is-active > a {
-    color: var(--color-text);
-    border-left-color: var(--color-rule);
-  }
-
-  .tip-toc-l3 a {
-    padding-left: 1.6em;
-    font-size: 0.8rem;
-  }
-
-  .tip-toc-num {
-    font-variant-numeric: tabular-nums;
-    color: var(--color-text-muted);
-    flex-shrink: 0;
-  }
-
-  .tip-toc-item.is-active .tip-toc-num {
-    color: var(--color-text);
-  }
-
-  .tip-toc-text {
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-  }
-}
-
-/* ── TIP Frontmatter (\maketitle) ── */
-.tip-frontmatter {
-  text-align: center;
-  margin-bottom: 1.2em;
-  padding-bottom: 0;
-}
-
-.tip-frontmatter h1 {
-  font-size: 2rem;
-  margin-top: 0;
-  margin-bottom: 0.3em;
-  line-height: 1.25;
-}
-
-.tip-frontmatter p {
-  text-align: center;
-  color: var(--color-text-muted);
-  margin: 0.2em 0;
-  font-size: 0.95em;
-}
-
-/* ── TIP Body (prose) ── */
-.tip-body h2 {
-  margin-top: 2.5em;
-  padding-bottom: 0.2em;
-  border-bottom: 0.5px solid var(--color-rule-light);
-}
-
-.tip-body h3 {
-  margin-top: 1.8em;
-}
-
-.tip-body > *:first-child {
-  margin-top: 0;
-}
-
-/* ── Heading anchor links ── */
-.heading-anchor {
-  scroll-margin-top: 1em;
-}
-
-.heading-anchor .heading-link {
-  color: inherit;
-  text-decoration: none;
-  position: relative;
-}
-
-.heading-anchor .heading-link::before {
-  content: '#';
-  position: absolute;
-  left: -0.85em;
-  color: var(--color-text-muted);
-  font-weight: 400;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-
-.heading-anchor:hover .heading-link::before,
-.heading-anchor .heading-link:focus::before {
-  opacity: 0.6;
-}
-
-/* ── Status Badges ── */
-.tip-status-badge {
-  font-family: var(--font-serif);
-  font-style: italic;
-  color: var(--color-text-muted);
-}
-
-.tip-status-badge[data-status='mainnet'] {
-  font-style: normal;
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-/* ── Mermaid Diagrams ── */
-.tip-body pre.mermaid {
-  background: transparent;
-  border: none;
-  padding: 0;
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
-  line-height: 1.55;
-  color: var(--color-text-muted);
-}
-
+/* Diagrams: the surface box like code, drawn in 1px lines in the page's
+   ink and the site's mono; a press, Enter or Space opens the zoom. */
 .tip-body .mermaid-rendered {
+  --corner-radius: var(--tds-radius-sm);
+  --tip-diagram-ground: var(--tds-surface-grey);
+  --tip-diagram-glyph: var(--tds-color-content-secondary);
+  position: relative;
   display: flex;
   justify-content: center;
-  margin: 2em 0;
   overflow-x: auto;
+  padding: var(--tds-spacing-24);
+  border-radius: var(--corner-radius);
+  background: var(--tip-diagram-ground);
   cursor: zoom-in;
-  border: 1px solid transparent;
-  border-radius: 0;
-  padding: 0.5em;
   transition:
-    border-color 0.15s ease,
-    background 0.15s ease;
+    background-color var(--tds-duration-hover-out) var(--tds-ease-standard),
+    opacity var(--tds-duration-hover-out) var(--tds-ease-standard);
 }
 
-.tip-body .mermaid-rendered:hover {
-  border-color: var(--color-rule-light);
-  background: var(--color-code-bg);
+/* The diagram's control is a hidden button inside it; the box draws its ring. */
+.tip-body .mermaid-rendered:has(> .mermaid-expand:focus-visible) {
+  outline: var(--tds-ring-width) solid var(--tds-color-ring);
+  outline-offset: var(--tds-ring-offset);
 }
 
-.ondine {
-  --ondine-bg: var(--color-bg);
-  --ondine-fg: var(--color-text);
+@media (hover: hover) and (pointer: fine) {
+  .tip-body .mermaid-rendered:hover {
+    --tip-diagram-ground: color-mix(in srgb, var(--tds-neutral-black) 8%, var(--tds-neutral-004));
+    --tip-diagram-glyph: var(--tds-color-content-primary);
+    transition-duration: var(--tds-duration-hover-in);
+  }
+
+  .tip-body .mermaid-rendered:hover::after {
+    transition-duration: var(--tds-duration-hover-in);
+  }
+}
+
+.tip-body .mermaid-rendered:active {
+  opacity: var(--tds-opacity-press-surface);
+  transition-duration: var(--tds-duration-press);
 }
 
 .tip-body .mermaid-rendered svg {
-  max-width: 100%;
-  height: auto;
+  max-inline-size: 100%;
+  block-size: auto;
   pointer-events: none;
 }
 
-.tip-body pre.mermaid-error {
-  border-color: #d8a0a0;
-  color: #a00;
+/* From 768 the box shows the zoom it opens: Tempo Icons' maximize glyph at
+   56% black, in its top corner inside the padding, ink on hover. The box
+   stays the click target, and the hidden button keeps Enter and Space. */
+.tip-body .mermaid-rendered::after {
+  content: '';
+  position: absolute;
+  inset-block-start: var(--tds-spacing-8);
+  inset-inline-end: var(--tds-spacing-8);
+  inline-size: var(--tds-icon-sm);
+  block-size: var(--tds-icon-sm);
+  background-color: var(--tip-diagram-glyph);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6.884 9.242C7.225 9.583 7.225 9.636 6.884 9.977L3.654 13.208L3.292 13.456C3.199 13.52 3.211 13.549 3.322 13.528L3.754 13.448L5.335 13.448C5.817 13.448 5.855 13.486 5.855 13.968L5.855 14.115C5.855 14.598 5.817 14.635 5.335 14.635L2.173 14.635C1.777 14.635 1.579 14.635 1.456 14.512C1.333 14.389 1.333 14.191 1.333 13.795L1.333 10.665C1.333 10.183 1.371 10.145 1.853 10.145L2.063 10.145C2.546 10.145 2.583 10.183 2.583 10.665L2.583 12.215L2.503 12.647C2.482 12.758 2.511 12.77 2.575 12.677L2.824 12.314L6.023 9.116C6.364 8.775 6.417 8.775 6.758 9.116L6.884 9.242ZM9.116 6.758C8.775 6.417 8.775 6.364 9.116 6.023L12.346 2.792L12.708 2.544C12.801 2.48 12.789 2.451 12.678 2.472L12.246 2.552L10.665 2.552C10.183 2.552 10.145 2.514 10.145 2.032L10.145 1.885C10.145 1.402 10.183 1.365 10.665 1.365L13.827 1.365C14.223 1.365 14.421 1.365 14.544 1.488C14.667 1.611 14.667 1.809 14.667 2.205L14.667 5.335C14.667 5.817 14.629 5.855 14.147 5.855L13.937 5.855C13.454 5.855 13.417 5.817 13.417 5.335L13.417 3.785L13.497 3.353C13.518 3.242 13.489 3.23 13.425 3.323L13.176 3.686L9.977 6.884C9.636 7.225 9.583 7.225 9.242 6.884L9.116 6.758Z'/%3E%3C/svg%3E")
+    center / var(--tds-icon-sm) no-repeat;
+  pointer-events: none;
+  transition: background-color var(--tds-duration-hover-out) var(--tds-ease-standard);
 }
 
+.ondine {
+  --ondine-bg: var(--tip-diagram-ground, var(--tds-color-background-primary));
+  --ondine-fg: var(--tds-color-content-primary);
+  --ondine-muted: var(--tds-color-content-secondary);
+  --ondine-line: var(--tds-color-content-primary);
+  --ondine-border: var(--tds-color-content-tertiary);
+  --ondine-surface: var(--tds-color-background-primary);
+  --ondine-stroke: var(--tds-border-regular);
+  --ondine-font: var(--tds-font-family-mono);
+}
+
+/* Lines stay one pixel at any scale, in the text and in the zoom. */
+.ondine :is(path, rect, line, polyline, polygon, circle, ellipse) {
+  vector-effect: non-scaling-stroke;
+}
+
+.tip-body pre.mermaid-error {
+  border-radius: var(--tds-radius-sm);
+  box-shadow: inset 0 0 0 var(--tds-border-regular) var(--tds-color-line-primary);
+  color: var(--tds-color-content-secondary);
+}
+
+/* The zoom opens on DS's surface recipe: the page glass fades in and the
+   drawing grows from 97%. */
 .zoom-overlay {
   position: fixed;
   inset: 0;
-  background: rgb(255 255 255 / 92%);
   z-index: 9999;
   display: flex;
-  align-items: stretch;
-  justify-content: stretch;
+  background: color-mix(in srgb, var(--tds-neutral-004) 92%, transparent);
+  backdrop-filter: blur(var(--tds-blur-popover));
   outline: none;
-  backdrop-filter: blur(2px);
+  animation: tip-surface-fade var(--tds-duration-surface-in) var(--tds-ease-standard) both;
+}
+
+@keyframes tip-surface-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes tip-surface-grow {
+  from {
+    scale: var(--tds-scale-surface-in);
+  }
+}
+
+/* Closing, the viewer fades quickly and the drawing settles to 99%. */
+@keyframes tip-surface-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes tip-surface-shrink {
+  to {
+    scale: var(--tds-scale-surface-out);
+  }
+}
+
+.zoom-overlay[data-closing] {
+  animation: tip-surface-out var(--tds-duration-surface-out) var(--tds-ease-exit) both;
+  /* The page takes clicks again while the glass fades. */
+  pointer-events: none;
+}
+
+.zoom-overlay[data-closing] .zoom-stage {
+  animation: tip-surface-shrink var(--tds-duration-surface-out) var(--tds-ease-exit) both;
 }
 
 .zoom-stage {
@@ -539,6 +1442,7 @@ figcaption {
   justify-content: center;
   overflow: hidden;
   touch-action: none;
+  animation: tip-surface-grow var(--tds-duration-surface-in) var(--tds-ease-standard) both;
 }
 
 .zoom-inner {
@@ -549,60 +1453,99 @@ figcaption {
 }
 
 .zoom-inner svg {
-  max-width: 90vw;
-  max-height: 90vh;
-  width: auto;
-  height: auto;
+  max-inline-size: 90vw;
+  max-block-size: 90vh;
   pointer-events: none;
 }
 
+/* Close: DS Xmark in a 40 round control. The script's "x" stays in the
+   button for its name's sake, hidden. */
 .zoom-close {
   position: fixed;
-  top: 1rem;
-  right: 1rem;
-  width: 2.5rem;
-  height: 2.5rem;
-  border: 1px solid var(--color-rule-light);
-  border-radius: 0;
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-family: var(--font-serif);
-  font-size: 1.6rem;
-  line-height: 1;
+  inset-block-start: var(--tds-spacing-24);
+  inset-inline-end: var(--tds-spacing-24);
+  inline-size: var(--tds-spacing-40);
+  block-size: var(--tds-spacing-40);
+  padding: 0;
+  border: 0;
+  border-radius: var(--tds-radius-2xs);
+  background: var(--tds-color-container-control);
+  color: var(--tds-color-content-primary);
+  font-size: 0;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
+  transition: background-color var(--tds-duration-hover-out) var(--tds-ease-standard);
 }
 
-.zoom-close:hover {
-  background: var(--color-code-bg);
-}
-
-/* ── Search Highlights ── */
-mark {
-  background: #fff3b0;
-  color: inherit;
-  padding: 0.05em 0.1em;
-  border-radius: 2px;
-}
-
-/* ── User Highlights (CSS Custom Highlight API) ── */
-::highlight(user-highlight) {
-  background-color: #fff3b0;
-  color: inherit;
-}
-
-/* ── Visually Hidden (screen readers only) ── */
-.sr-only {
+.zoom-close::before {
+  content: '';
   position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border-width: 0;
+  inset: 0;
+  margin: auto;
+  inline-size: var(--tds-icon-sm);
+  block-size: var(--tds-icon-sm);
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.709 3.41C4.05 3.069 4.103 3.069 4.444 3.41L8 6.966L11.556 3.41C11.897 3.069 11.95 3.069 12.291 3.41L12.59 3.709C12.931 4.05 12.931 4.103 12.59 4.444L9.034 8L12.59 11.556C12.931 11.897 12.931 11.95 12.59 12.291L12.291 12.59C11.95 12.931 11.897 12.931 11.556 12.59L8 9.034L4.444 12.59C4.103 12.931 4.05 12.931 3.709 12.59L3.41 12.291C3.069 11.95 3.069 11.897 3.41 11.556L6.966 8L3.41 4.444C3.069 4.103 3.069 4.05 3.41 3.709L3.709 3.41Z'/%3E%3C/svg%3E")
+    center / var(--tds-icon-sm) no-repeat;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .zoom-close:hover:not(:active) {
+    background: var(--tds-color-control-tonal-hover);
+    transition-duration: var(--tds-duration-hover-in);
+  }
+}
+
+.zoom-close:active {
+  background: var(--tds-color-control-tonal-press);
+  transition-duration: var(--tds-duration-press);
+}
+
+/* A shared highlight (?h=) and a <mark> in a TIP's own text. */
+::highlight(user-highlight) {
+  background-color: var(--tip-highlight);
+  color: inherit;
+}
+
+.tip-body mark {
+  background: var(--tip-highlight);
+  color: inherit;
+}
+
+/* ── Code reads as written ──────────────────────────────────────────────── */
+:is(code, kbd, samp, pre, .tip-number),
+:is(code, kbd, samp, pre) * {
+  font-variant-ligatures: none;
+}
+
+/* ── Forced colours ─────────────────────────────────────────────────────── */
+
+@media (forced-colors: active) {
+  .tip-body .mermaid-rendered {
+    border: var(--tds-border-regular) solid ButtonText;
+  }
+
+  /* Icons drawn through a mask take a system colour, or they'd vanish. */
+  .zoom-close {
+    border: var(--tds-border-regular) solid ButtonText;
+  }
+
+  .zoom-close::before {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
+  .tip-body .mermaid-rendered::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  /* Diagrams draw in system colours, so lines and labels show on any ground. */
+  .ondine {
+    --ondine-bg: Canvas;
+    --ondine-fg: CanvasText;
+    --ondine-muted: CanvasText;
+    --ondine-line: CanvasText;
+    --ondine-border: CanvasText;
+    --ondine-surface: Canvas;
+  }
 }

@@ -9,6 +9,7 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { cloudflare } from '@cloudflare/vite-plugin'
+import { zyzz } from 'zyzz/vite'
 
 const config = defineConfig({
   fmt: {
@@ -16,12 +17,17 @@ const config = defineConfig({
     singleQuote: true,
   },
 
+  // DS Marketing's components compile their styles with Zyzz, which needs
+  // the package and Zyzz bundled into the server build to read contracts.
+  ssr: { noExternal: ['@tempoxyz/ds', 'zyzz'] },
+
   plugins: [
     bytesImport(),
     devtools(),
     cloudflare({ viteEnvironment: { name: 'ssr' } }),
     tsconfigPaths({ projects: ['./tsconfig.json'] }),
     tailwindcss(),
+    zyzz(),
     tanstackStart(),
     viteReact(),
   ],

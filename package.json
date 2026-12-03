@@ -33,6 +33,7 @@
     "@tanstack/react-router-ssr-query": "^1.131.7",
     "@tanstack/react-start": "^1.132.0",
     "@tanstack/router-plugin": "^1.132.0",
+    "@tempoxyz/ds": "3.0.20261130192832",
     "lucide-react": "^0.545.0",
     "nuqs": "^2.8.9",
     "ondine": "0.0.1",
@@ -50,7 +51,8 @@
     "takumi-js": "^1.0.0-rc.16",
     "unified": "^11.0.5",
     "unist-util-visit": "^5.1.0",
-    "zod": "^4.3.6"
+    "zod": "^4.3.6",
+    "zyzz": "0.0.46"
   },
   "devDependencies": {
     "@tanstack/devtools-vite": "^0.3.11",

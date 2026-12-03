@@ -4,18 +4,15 @@ import wasmModule, { initSync, Renderer } from 'takumi-js/wasm'
 import * as Config from './lib/Config'
 import { OgCard, OgIndex } from './lib/Og'
 // @ts-expect-error bytes import
-import cmunrmData from '../public/fonts/cmunrm-clean.ttf?bytes'
+import pilatBook from '../public/fonts/pilat/Pilat-Book.woff2?bytes'
 // @ts-expect-error bytes import
-import cmunbxData from '../public/fonts/cmunbx-clean.ttf?bytes'
-// @ts-expect-error bytes import
-import cmunslData from '../public/fonts/cmunsl-clean.ttf?bytes'
+import tempoMono from '../public/fonts/tempo-jetbrains-mono/TempoJetBrainsMono-Regular.woff2?bytes'
 
 initSync(wasmModule)
 const renderer = new Renderer({
   fonts: [
-    { name: 'CMU Serif', data: cmunrmData, weight: 400, style: 'normal' },
-    { name: 'CMU Serif', data: cmunbxData, weight: 700, style: 'normal' },
-    { name: 'CMU Serif', data: cmunslData, weight: 400, style: 'italic' },
+    { name: 'Pilat', data: pilatBook, weight: 500, style: 'normal' },
+    { name: 'Tempo JetBrains Mono', data: tempoMono, weight: 400, style: 'normal' },
   ],
 })
 
@@ -41,30 +38,28 @@ export default {
     const ogMatch = url.pathname.match(/^\/og\/(.+)\.png$/)
     if (ogMatch) {
       const tipNumber = ogMatch[1]
-      const row = await env.DB.prepare('SELECT number, title, authors FROM tips WHERE number = ?')
+      const row = await env.DB.prepare('SELECT number, title FROM tips WHERE number = ?')
         .bind(tipNumber)
         .first<{
           number: string
           title: string
-          authors: string
         }>()
       if (!row) return new Response('Not found', { status: 404 })
 
-      return new ImageResponse(
-        <OgCard number={row.number} title={row.title} authors={row.authors} />,
-        {
-          width: 1200,
-          height: 630,
-          renderer,
-          headers: {
-            'Cache-Control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
-          },
+      return new ImageResponse(<OgCard number={row.number} title={row.title} />, {
+        width: 1200,
+        height: 630,
+        renderer,
+        headers: {
+          'Cache-Control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
         },
-      )
+      })
     }
 
     if (url.pathname === '/sitemap.xml' && request.method === 'GET') {
-      const rows = await env.DB.prepare("SELECT number FROM tips WHERE pr_json = '' OR pr_json IS NULL").all<{
+      const rows = await env.DB.prepare(
+        "SELECT number FROM tips WHERE pr_json = '' OR pr_json IS NULL",
+      ).all<{
         number: string
       }>()
       const urls = rows.results
