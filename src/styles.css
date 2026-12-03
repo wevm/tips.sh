@@ -759,7 +759,8 @@ a {
   color: var(--reader-quiet);
   font: var(--tds-font-b2);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  /* An unnumbered proposal can use a long, hyphenated ID. */
+  overflow-wrap: anywhere;
 }
 
 .tip-row-title {
