@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /* ── tips.sh on DS Marketing ───────────────────────────────────────────────
-   A reader: a centred header, one column of large text, plain-text
+   A reader: a centred header, one column of reading text, plain-text
    contents and a one-line footer. The TIP text is DS Marketing's
    ArticleBody (@tempoxyz/ds/marketing), set at reader size. This sheet
    holds the page around it and what a TIP needs past it: code chips, part
@@ -9,6 +9,13 @@
    highlights. Its custom properties copy DS Marketing's --tds-* tokens. */
 
 /* ── Fonts ── */
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter/InterVariable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
 @font-face {
   font-family: 'Pilat';
   src: url('/fonts/pilat/Pilat-Book.woff2') format('woff2');
@@ -67,7 +74,8 @@
 }
 
 :root {
-  --tds-font-family-sans: Pilat, Arial, sans-serif;
+  --tds-font-family-sans: Inter, Arial, sans-serif;
+  --tip-font-family-heading: Pilat, Arial, sans-serif;
   --tds-font-family-mono: 'Tempo JetBrains Mono', monospace;
   --tds-font-weight-regular: 400;
   --tds-font-weight-book: 500;
@@ -117,33 +125,29 @@
   /* Shorthands. `font` doesn't reset letter-spacing, so each pairs with its
      --tds-tracking-* value. */
   --tds-font-hero: var(--tds-font-weight-book) var(--tds-type-hero-size) /
-    var(--tds-type-hero-line-height) var(--tds-font-family-sans);
+    var(--tds-type-hero-line-height) var(--tip-font-family-heading);
   --tds-font-h1: var(--tds-font-weight-book) var(--tds-type-h1-size) /
-    var(--tds-type-h1-line-height) var(--tds-font-family-sans);
+    var(--tds-type-h1-line-height) var(--tip-font-family-heading);
   --tds-font-h2: var(--tds-font-weight-book) var(--tds-type-h2-size) /
-    var(--tds-type-h2-line-height) var(--tds-font-family-sans);
+    var(--tds-type-h2-line-height) var(--tip-font-family-heading);
   --tds-font-h3: var(--tds-font-weight-book) var(--tds-type-h3-size) /
-    var(--tds-type-h3-line-height) var(--tds-font-family-sans);
+    var(--tds-type-h3-line-height) var(--tip-font-family-heading);
   --tds-font-h4: var(--tds-font-weight-book) var(--tds-type-h4-size) /
-    var(--tds-type-h4-line-height) var(--tds-font-family-sans);
+    var(--tds-type-h4-line-height) var(--tip-font-family-heading);
   --tds-font-subhead: var(--tds-font-weight-book) var(--tds-type-subhead-size) /
-    var(--tds-type-subhead-line-height) var(--tds-font-family-sans);
-  --tds-font-b1: var(--tds-font-weight-book) var(--tds-type-b1-size) /
+    var(--tds-type-subhead-line-height) var(--tip-font-family-heading);
+  --tds-font-b1: var(--tds-font-weight-regular) var(--tds-type-b1-size) /
     var(--tds-type-b1-line-height) var(--tds-font-family-sans);
-  --tds-font-prose: var(--tds-font-weight-book) var(--tds-type-prose-size) /
+  --tds-font-prose: var(--tds-font-weight-regular) var(--tds-type-prose-size) /
     var(--tds-type-prose-line-height) var(--tds-font-family-sans);
-  --tds-font-b2: var(--tds-font-weight-book) var(--tds-type-b2-size) /
+  --tds-font-b2: var(--tds-font-weight-regular) var(--tds-type-b2-size) /
     var(--tds-type-b2-line-height) var(--tds-font-family-sans);
-  --tds-font-b3: var(--tds-font-weight-book) var(--tds-type-b3-size) /
+  --tds-font-b3: var(--tds-font-weight-regular) var(--tds-type-b3-size) /
     var(--tds-type-b3-line-height) var(--tds-font-family-sans);
-  --tds-font-nav: var(--tds-font-weight-book) var(--tds-type-nav-size) /
+  --tds-font-nav: var(--tds-font-weight-regular) var(--tds-type-nav-size) /
     var(--tds-type-nav-line-height) var(--tds-font-family-sans);
   --tds-font-mono: var(--tds-font-weight-regular) var(--tds-type-mono-size) /
     var(--tds-type-mono-line-height) var(--tds-font-family-mono);
-  /* Code and TIP numbers: mono at the B2 size and line, as DS Marketing sets
-     code blocks (mono reads larger than the text at the same size). */
-  --tip-font-code: var(--tds-font-weight-regular) var(--tds-type-b2-size) /
-    var(--tds-type-b2-line-height) var(--tds-font-family-mono);
 
   /* Colour roles. Hue reports status only. */
   --tds-neutral-black: #000000;
@@ -295,7 +299,6 @@
     --tds-type-h4-size: 20px;
     --tds-type-subhead-size: 24px;
     --tds-type-subhead-line-height: 28px;
-    --tds-type-prose-size: 17px;
     --tds-type-prose-line-height: 24px;
     --tds-tracking-hero: -0.035em;
     --tds-tracking-h1: -0.028em;
@@ -390,8 +393,7 @@ body {
   font: var(--tds-font-b1);
   letter-spacing: var(--tds-tracking-b1);
   overflow-x: clip;
-  /* Pilat in Book, with Demi for h3 and emphasis (strong, b): no faux
-     bold. */
+  /* The font files supply real semibold emphasis and Demi headings. */
   font-synthesis-weight: none;
 }
 
@@ -444,19 +446,21 @@ a {
    running text reads left-aligned in a measure of about 66 characters. */
 
 :root {
-  /* The reading column, the larger type it reads in, and the heading scale
+  /* The reading column, the type it reads in, and the heading scale
      above it, phone first. */
   --reader-measure: 680px;
-  --reader-size: 18px;
-  --reader-leading: 30px;
+  --reader-size: var(--tds-type-b1-size);
+  --reader-leading: 26px;
+  --reader-font: var(--tds-font-weight-regular) var(--reader-size) / var(--reader-leading)
+    var(--tds-font-family-sans);
   --reader-paragraph: 16px;
   --reader-quiet: var(--tds-color-content-secondary);
-  --reader-part-size: 30px;
+  --reader-part-size: 28px;
   --reader-part-leading: 36px;
   --reader-part-above: 64px;
   --reader-part-rule: 24px;
   --reader-part-below: 24px;
-  --reader-h2-size: 25px;
+  --reader-h2-size: 24px;
   --reader-h2-leading: 32px;
   --reader-h2-above: 48px;
   --reader-h2-below: 16px;
@@ -467,16 +471,13 @@ a {
 
 @media (width >= 768px) {
   :root {
-    --reader-size: 19px;
-    --reader-leading: 32px;
-    --reader-paragraph: 20px;
-    --reader-part-size: 40px;
-    --reader-part-leading: 46px;
+    --reader-part-size: 36px;
+    --reader-part-leading: 44px;
     --reader-part-above: 80px;
     --reader-part-rule: 32px;
     --reader-part-below: 32px;
-    --reader-h2-size: 30px;
-    --reader-h2-leading: 38px;
+    --reader-h2-size: 28px;
+    --reader-h2-leading: 36px;
     --reader-h2-above: 64px;
     --reader-h2-below: 20px;
     --reader-h3-above: 48px;
@@ -602,7 +603,8 @@ a {
 
 .index-title {
   margin: 0;
-  font: var(--tds-font-weight-book) clamp(36px, 3vw + 24px, 56px) / 1.05 var(--tds-font-family-sans);
+  font: var(--tds-font-weight-book) clamp(32px, 3vw + 20px, 52px) / 1.05
+    var(--tip-font-family-heading);
   letter-spacing: var(--tds-tracking-h1);
   text-wrap: balance;
 }
@@ -611,8 +613,7 @@ a {
   margin: var(--tds-spacing-20) auto 0;
   max-inline-size: var(--tds-max-480);
   color: var(--tds-color-content-secondary);
-  font: var(--tds-font-weight-book) var(--reader-size) / var(--reader-leading)
-    var(--tds-font-family-sans);
+  font: var(--reader-font);
   text-wrap: balance;
 }
 
@@ -756,14 +757,14 @@ a {
 
 .tip-row-number {
   color: var(--reader-quiet);
-  font: var(--tip-font-code);
+  font: var(--tds-font-b2);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .tip-row-title {
   min-inline-size: 0;
-  font: var(--tds-font-weight-book) 17px / 26px var(--tds-font-family-sans);
+  font: var(--reader-font);
   letter-spacing: var(--tds-tracking-prose);
   text-wrap: pretty;
   transition: color var(--tds-duration-hover-out) var(--tds-ease-standard);
@@ -843,6 +844,8 @@ a {
 /* ── TIP page ── */
 
 .reader {
+  /* Keep a similar number of characters per line at the smaller type size. */
+  --reader-measure: var(--tds-max-600);
   padding-inline: var(--tds-page-margin);
 }
 
@@ -862,7 +865,8 @@ a {
 
 .reader-title {
   margin: 0;
-  font: var(--tds-font-weight-book) clamp(36px, 3vw + 24px, 60px) / 1.05 var(--tds-font-family-sans);
+  font: var(--tds-font-weight-book) clamp(32px, 3vw + 20px, 56px) / 1.05
+    var(--tip-font-family-heading);
   letter-spacing: var(--tds-tracking-h1);
   text-wrap: balance;
 }
@@ -871,7 +875,7 @@ a {
   margin: var(--tds-spacing-32) auto 0;
   max-inline-size: var(--reader-measure);
   color: var(--tds-color-content-secondary);
-  font: var(--tds-font-weight-book) 17px / 26px var(--tds-font-family-sans);
+  font: var(--reader-font);
   letter-spacing: var(--tds-tracking-prose);
   text-wrap: balance;
 }
@@ -1048,14 +1052,21 @@ a {
   }
 }
 
-/* The text at reader size: larger prose, headings a step above it, all in
+/* The text at reader size: 16px prose, headings a step above it, all in
    the column's measure. ArticleBody reads these variables, so it keeps its
    own block spacing. */
 .tip-body.tip-body {
+  --z-tds_2f_marketing-fontFamily-sans: var(--tds-font-family-sans);
+  --z-tds_2f_marketing-fontFamily-mono: var(--tds-font-family-mono);
+  --z-tds_2f_marketing-fontWeight-book: var(--tds-font-weight-regular);
+  --z-tds_2f_marketing-typography-heading-h3-fontFamily: var(--tip-font-family-heading);
+  --z-tds_2f_marketing-typography-heading-h4-fontFamily: var(--tip-font-family-heading);
+  --z-tds_2f_marketing-typography-heading-h3-fontWeight: var(--tds-font-weight-book);
+  --z-tds_2f_marketing-typography-heading-h4-fontWeight: var(--tds-font-weight-book);
   --z-tds_2f_marketing-typography-body-prose-fontSize: var(--reader-size);
   --z-tds_2f_marketing-typography-body-prose-lineHeight: var(--reader-leading);
-  --z-tds_2f_marketing-typography-body-b2-fontSize: 15px;
-  --z-tds_2f_marketing-typography-body-b2-lineHeight: 24px;
+  --z-tds_2f_marketing-typography-body-b2-fontSize: var(--tds-type-b2-size);
+  --z-tds_2f_marketing-typography-body-b2-lineHeight: var(--tds-type-b2-line-height);
   max-inline-size: var(--reader-measure);
   margin-inline: auto;
 }
@@ -1097,8 +1108,8 @@ a {
 .tip-body.tip-body > h4 {
   margin-block: var(--reader-h4-above) var(--tds-spacing-12);
   color: var(--tds-color-content-primary);
-  font-size: 15px;
-  line-height: 22px;
+  font-size: var(--tds-type-b2-size);
+  line-height: var(--tds-type-b2-line-height);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -1106,8 +1117,8 @@ a {
 .tip-body.tip-body > :is(h5, h6) {
   margin-block: var(--reader-h4-above) var(--tds-spacing-8);
   color: var(--tds-color-content-secondary);
-  font-size: 17px;
-  line-height: 26px;
+  font-size: var(--reader-size);
+  line-height: var(--reader-leading);
   letter-spacing: var(--tds-tracking-prose);
 }
 
@@ -1133,8 +1144,8 @@ a {
 
 /* Tables read a step under the prose, so rows of values stay compact. */
 .tip-body.tip-body > [data-article-table] {
-  font-size: 17px;
-  line-height: 26px;
+  font-size: var(--tds-type-b2-size);
+  line-height: var(--tds-type-b1-line-height);
 }
 
 @media (forced-colors: active) {
@@ -1187,11 +1198,10 @@ a {
 }
 
 .tip-body.tip-body [data-article-table] th {
-  font-weight: var(--tds-font-weight-book);
+  font-weight: var(--tds-font-weight-demi);
 }
 
-/* Emphasis: **bold** in a TIP sets in Pilat Demi, in running text, lists,
-   quotes and table cells alike. */
+/* Markdown emphasis uses the semibold cut, including in lists and tables. */
 .tip-body.tip-body :is(strong, b) {
   font-weight: var(--tds-font-weight-demi);
 }
