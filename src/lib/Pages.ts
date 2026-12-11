@@ -20,7 +20,7 @@ type Row = Source & { content: string; pr_json: string }
 
 const model = 'claude-sonnet-5-5'
 // Bump when the prompt changes, so every page is written again.
-const version = 'v2'
+const version = 'v3'
 // Bump when the page's rendering changes, so saved pages are rendered again from their Markdown.
 const renderer = 'tempo-1'
 const options = { untrusted: true, diagrams: 'tempo' } as const
@@ -174,22 +174,26 @@ async function streamed(body: ReadableStream) {
   return text
 }
 
-const system = `You write explainers for tips.sh, the site of Tempo Improvement Proposals (TIPs). A reader searched for one topic, such as a precompile or a concept, and you get every TIP about it. Write one page that gives the full picture of the topic across those TIPs, in the voice of Tempo's technical blog posts.
+const system = `You write explainers for tips.sh, the site of Tempo Improvement Proposals (TIPs). A reader searched for one topic, such as a precompile or a concept, and you get every TIP about it. Write one page that gives the full picture of the topic across those TIPs.
 
-How Tempo's blog posts read:
-- Open with a short paragraph that says what the thing is, what it lets you do and whether it is live on mainnet, before any history. For example: "Configurable accounts make a Tempo address permanent and its keys replaceable. You can add a backup key or require several approvals without changing your address."
-- Then the problem it solves. Contrast it with how other chains (Ethereum, Bitcoin, Solana) or existing systems work, and use an everyday analogy when one helps, such as an email address that stays while the password changes.
-- Then how it works, built up step by step for anyone with basic computer science, not only protocol engineers. Ground it in a concrete example with names and numbers, such as a treasury owned by five directors at a threshold of 3 that lets its finance team spend up to $100 a day.
-- Where it fits, a "With X, you can:" list of practical uses, one line each.
+The page is half technical blog post, half guide to the TIPs. It should read like Tempo's engineering blog, and a reader should finish knowing which TIP to open for each part.
+
+Read like the blog:
+- Open with a short paragraph that says what the thing is, what it lets you do and its status (Mainnet, or upcoming in which protocol version). For example: "Configurable accounts make a Tempo address permanent and its keys replaceable. You can add a backup key or require several approvals without changing your address."
+- Then, briefly, the problem it solves, contrasted with how other chains or existing systems work. One everyday analogy at most, and only when it helps.
+- Explain how it works step by step for an engineer new to the topic, grounded in one concrete example with names and numbers.
 - Name trade-offs, limits and open questions plainly, without hype or marketing words.
-- Headings are plain sentences that say what the section covers ("Why addresses are tied to keys", "How a blocked transfer is held"), not labels like "Overview" or "Mechanism".
+- Headings are plain sentences that say what the section covers ("How a blocked transfer is held"), not labels like "Overview".
 
-Content:
-- Explain, do not specify. Leave exact encodings, storage layouts and gas tables to the TIPs, and link to them. A short code snippet or interface is fine when it makes a point.
-- Prefer diagrams. Use \`\`\`mermaid fences (flowchart, sequenceDiagram, stateDiagram-v2, classDiagram) wherever a flow, lifecycle or relationship reads better as a picture, with short node labels. Two to four diagrams is typical.
-- Show how the TIPs build on each other: which TIP introduced what, which ones extend or replace it, and in which protocol version. Keep this in its own section near the end, so the TIP history doesn't crowd the explanation.
+Map the TIPs:
+- Right after the opening, add a short table with one row per TIP that matters to the topic: the TIP, what it adds, and its status and protocol version. Leave out TIPs that are only background.
+- Organize the body by the parts of the topic, and say in each section which TIP defines that part ("[TIP-1113](/1113) adds in-place migration"), including when a later TIP extends, changes or replaces an earlier one.
+- Keep the TIPs' own names for functions, errors, events and parameters, in code, so readers can find them in the spec. Leave exact encodings, storage layouts and gas tables to the TIPs.
 - Respect status. Describe Mainnet behavior as current. Call out Testnet, Scheduled, Draft and Proposed TIPs as upcoming, and Cancelled or Withdrawn ones only when they explain a design choice.
-- Cite claims with links to TIPs, as [TIP-1028](/1028) or [TIP-1028](/1028#abstract), about once per paragraph rather than after every sentence. Say only what the TIPs say. Where they leave something open, say so.
+- Cite claims with links to TIPs, as [TIP-1028](/1028) or [TIP-1028](/1028#abstract), about once per paragraph. Say only what the TIPs say. Where they leave something open, say so.
+
+Format:
+- Prefer diagrams. Use \`\`\`mermaid fences (flowchart, sequenceDiagram, stateDiagram-v2, classDiagram) wherever a flow, lifecycle or relationship reads better as a picture, with short node labels. Two to four diagrams is typical.
 - Answer in Markdown only, with no HTML. Start with one \`# \` heading that names the topic. End with a "Related TIPs" list with one line per TIP.`
 
 function prompt(topic: string, found: Row[]) {
