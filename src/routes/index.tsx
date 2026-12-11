@@ -4,6 +4,7 @@ import { useQueryState, parseAsString } from 'nuqs'
 import * as Tips from '#/lib/Tips.fns'
 import * as Search from '#/lib/Search.fns'
 import * as Config from '#/lib/Config'
+import { slug } from '#/lib/Tips'
 import type * as SearchTypes from '#/lib/Search'
 
 export const Route = createFileRoute('/')({
@@ -148,12 +149,34 @@ function SearchBox({
   )
 }
 
-function SearchResults({ results, activeIndex }: { results: SearchTypes.Result[]; activeIndex: number }) {
+function SearchResults({
+  query,
+  results,
+  activeIndex,
+}: {
+  query: string
+  results: SearchTypes.Result[]
+  activeIndex: number
+}) {
   if (results.length === 0)
     return <p style={{ color: 'var(--color-text-muted)', marginTop: '1.5em' }}>No results found.</p>
 
   return (
     <div style={{ marginTop: '1em' }} role="listbox">
+      <Link
+        to="/explain/$slug"
+        params={{ slug: slug(query) }}
+        role="option"
+        aria-selected={activeIndex === -1}
+        style={{
+          display: 'block',
+          padding: '0.8em 0.4em',
+          borderBottom: '0.5px solid var(--color-rule-light)',
+          background: activeIndex === -1 ? 'var(--color-code-bg)' : 'transparent',
+        }}
+      >
+        Explain “{query.trim()}” across all TIPs →
+      </Link>
       {results.map((r, i) => (
         <Link
           key={r.number}
@@ -270,8 +293,9 @@ function TipsIndex() {
           onArrow={(dir) => {
             if (!results?.length) return
             setActiveIndex((prev) => {
-              if (dir === 'down') return prev < results.length - 1 ? prev + 1 : 0
-              return prev > 0 ? prev - 1 : results.length - 1
+              // -1 is the explain row above the results.
+              if (dir === 'down') return prev < results.length - 1 ? prev + 1 : -1
+              return prev > -1 ? prev - 1 : results.length - 1
             })
           }}
           onCommit={() => {
@@ -280,6 +304,8 @@ function TipsIndex() {
                 to: '/$tipId',
                 params: { tipId: results[activeIndex].number },
               })
+            } else if (results?.length && slug(query)) {
+              navigate({ to: '/explain/$slug', params: { slug: slug(query) } })
             }
           }}
         />
@@ -295,47 +321,47 @@ function TipsIndex() {
               Searching…
             </p>
           ) : (
-            results && <SearchResults results={results} activeIndex={activeIndex} />
+            results && <SearchResults query={query} results={results} activeIndex={activeIndex} />
           )
         ) : (
           <div style={{ overflowX: 'auto' }}>
-          <table style={{ marginTop: '0.5em' }}>
-            <caption className="sr-only">List of Tempo Improvement Proposals</caption>
-            <thead>
-              <tr>
-                <th style={{ width: '5rem' }}>Number</th>
-                <th>Title</th>
-                <th style={{ width: '7rem', textAlign: 'right' }}>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tips.map((tip) => (
-                <tr key={tip.number}>
-                  <td>
-                    <Link
-                      to="/$tipId"
-                      params={{ tipId: tip.number }}
-                      style={{ fontFamily: 'var(--font-serif)' }}
-                    >
-                      <TipNumber value={tip.number} prUrl={tip.pr?.url} />
-                    </Link>
-                  </td>
-                  <td>
-                    <Link
-                      to="/$tipId"
-                      params={{ tipId: tip.number }}
-                      style={{ textDecoration: 'none', color: 'inherit' }}
-                    >
-                      {tip.title}
-                    </Link>
-                  </td>
-                  <td style={{ textAlign: 'right' }}>
-                    <StatusBadge status={tip.status} isPr={!!tip.pr} />
-                  </td>
+            <table style={{ marginTop: '0.5em' }}>
+              <caption className="sr-only">List of Tempo Improvement Proposals</caption>
+              <thead>
+                <tr>
+                  <th style={{ width: '5rem' }}>Number</th>
+                  <th>Title</th>
+                  <th style={{ width: '7rem', textAlign: 'right' }}>Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {tips.map((tip) => (
+                  <tr key={tip.number}>
+                    <td>
+                      <Link
+                        to="/$tipId"
+                        params={{ tipId: tip.number }}
+                        style={{ fontFamily: 'var(--font-serif)' }}
+                      >
+                        <TipNumber value={tip.number} prUrl={tip.pr?.url} />
+                      </Link>
+                    </td>
+                    <td>
+                      <Link
+                        to="/$tipId"
+                        params={{ tipId: tip.number }}
+                        style={{ textDecoration: 'none', color: 'inherit' }}
+                      >
+                        {tip.title}
+                      </Link>
+                    </td>
+                    <td style={{ textAlign: 'right' }}>
+                      <StatusBadge status={tip.status} isPr={!!tip.pr} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </div>

@@ -87,15 +87,19 @@ function rehypeShiki() {
   }
 }
 
-function rehypeTipLinks() {
+function rehypeTipLinks(options: render.Options) {
   return async (tree: import('hast').Root) => {
     const { visit } = await import('unist-util-visit')
     visit(tree, 'element', (node: Element) => {
       if (node.tagName !== 'a' || typeof node.properties.href !== 'string') return
-      node.properties.href = node.properties.href.replace(
-        /^(?:\.\/|\/)?tip-(\d+)\.md(?=[?#]|$)/,
-        '/$1',
-      )
+      // Model-written links may only point at a page, a section, or the web.
+      if (options.untrusted && !/^(?:https?:|\/|#)/i.test(node.properties.href))
+        delete node.properties.href
+      else
+        node.properties.href = node.properties.href.replace(
+          /^(?:\.\/|\/)?tip-(\d+)\.md(?=[?#]|$)/,
+          '/$1',
+        )
     })
   }
 }
@@ -200,21 +204,29 @@ function preprocess(md: string): string {
 }
 
 /** Render markdown to HTML. */
-export async function render(markdown: string): Promise<string> {
+export async function render(markdown: string, options: render.Options = {}): Promise<string> {
   const processed = preprocess(markdown)
 
   const result = await unified()
     .use(remarkParse)
     .use(remarkGfm)
     .use(remarkMath, { singleDollarTextMath: true })
-    .use(remarkRehype, { allowDangerousHtml: true })
+    // Untrusted Markdown drops its raw HTML. The diagrams and code that the plugins below emit stay.
+    .use(remarkRehype, { allowDangerousHtml: !options.untrusted })
     .use(rehypeKatex)
     .use(rehypeShiki)
     .use(rehypeHeadingIds)
     .use(rehypeRaw)
-    .use(rehypeTipLinks)
+    .use(rehypeTipLinks, options)
     .use(rehypeStringify)
     .process(processed)
 
   return String(result)
+}
+
+export declare namespace render {
+  type Options = {
+    /** Whether the Markdown comes from a model, so its raw HTML and script links are dropped. */
+    untrusted?: boolean | undefined
+  }
 }

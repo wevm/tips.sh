@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TipIdRouteImport } from './routes/$tipId'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ExplainSlugRouteImport } from './routes/explain.$slug'
 
 const TipIdRoute = TipIdRouteImport.update({
   id: '/$tipId',
@@ -22,31 +23,40 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ExplainSlugRoute = ExplainSlugRouteImport.update({
+  id: '/explain/$slug',
+  path: '/explain/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$tipId': typeof TipIdRoute
+  '/explain/$slug': typeof ExplainSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$tipId': typeof TipIdRoute
+  '/explain/$slug': typeof ExplainSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$tipId': typeof TipIdRoute
+  '/explain/$slug': typeof ExplainSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/$tipId'
+  fullPaths: '/' | '/$tipId' | '/explain/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/$tipId'
-  id: '__root__' | '/' | '/$tipId'
+  to: '/' | '/$tipId' | '/explain/$slug'
+  id: '__root__' | '/' | '/$tipId' | '/explain/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   TipIdRoute: typeof TipIdRoute
+  ExplainSlugRoute: typeof ExplainSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +75,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/explain/$slug': {
+      id: '/explain/$slug'
+      path: '/explain/$slug'
+      fullPath: '/explain/$slug'
+      preLoaderRoute: typeof ExplainSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   TipIdRoute: TipIdRoute,
+  ExplainSlugRoute: ExplainSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
