@@ -142,6 +142,19 @@ export const middleware = createMiddleware({ type: 'request' }).server(
       return next()
     }
 
+    // /explain/:slug.md → the saved AI-written page, for agents
+    const explainMatch = pathname.match(/^\/explain\/([a-z0-9-]+)\.md$/)
+    if (explainMatch) {
+      const { env } = await import('cloudflare:workers')
+      const page = await env.DB.prepare('SELECT title, markdown FROM pages WHERE slug = ?')
+        .bind(explainMatch[1])
+        .first<{ title: string; markdown: string }>()
+      if (!page) return next()
+      throw new Response(`# ${page.title}\n\n${page.markdown}`, {
+        headers: { 'Content-Type': 'text/markdown; charset=utf-8', 'X-Robots-Tag': 'noindex' },
+      })
+    }
+
     if (!shouldServeMarkdown(request)) return next()
 
     try {

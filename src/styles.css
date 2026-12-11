@@ -32,6 +32,15 @@
   font-display: swap;
 }
 
+/* Pilat Book: Tempo's face, for diagrams drawn in Tempo's style. */
+@font-face {
+  font-family: 'Pilat';
+  src: url('/fonts/pilat/Pilat-Book.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
 /* ── Custom Properties ── */
 :root {
   --font-serif: 'CMU Serif', 'Computer Modern', Georgia, 'Times New Roman', serif;
@@ -360,7 +369,9 @@ figcaption {
     text-decoration: none;
     border-left: 1.5px solid transparent;
     margin-left: -0.75px;
-    transition: color 0.12s ease, border-color 0.12s ease;
+    transition:
+      color 0.12s ease,
+      border-color 0.12s ease;
   }
 
   .tip-toc-item a:hover {
@@ -507,6 +518,44 @@ figcaption {
 .ondine {
   --ondine-bg: var(--color-bg);
   --ondine-fg: var(--color-text);
+}
+
+/* The search box, with the button that writes an explainer for the query beside it. */
+.search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.5em;
+}
+
+.tip-body .explain-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.2em 0.8em;
+  border-radius: 3px;
+  background: var(--color-text);
+  color: var(--color-bg);
+  font-size: 0.92em;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+
+.tip-body .explain-button:hover {
+  opacity: 0.85;
+  color: var(--color-bg);
+}
+
+/* Tempo's diagrams sit on their #F5F5F5 canvas. */
+.tip-body .mermaid-rendered.mermaid-tempo {
+  padding: 32px 24px;
+  border: none;
+  border-radius: 12px;
+  background: #f5f5f5;
+}
+
+.tip-body .mermaid-rendered.mermaid-tempo:hover {
+  background: #efefef;
 }
 
 .tip-body .mermaid-rendered svg {

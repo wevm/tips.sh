@@ -67,4 +67,22 @@ describe('render', () => {
 
     expect(html).toContain('<pre class="mermaid mermaid-error">flowchart LR\n  A -->\n</pre>')
   })
+
+  it('drops raw HTML and script links from untrusted markdown, keeping diagrams and code', async () => {
+    const html = await render(
+      [
+        '<img src=x onerror=alert(1)>',
+        '[bad](javascript:alert(1)) [tip](/1028#abstract) [web](https://tempo.xyz)',
+        '```mermaid\nflowchart LR\n  A --> B\n```',
+        '```ts\nconst a = 1\n```',
+      ].join('\n\n'),
+      { untrusted: true },
+    )
+    expect(html).not.toContain('onerror')
+    expect(html).not.toContain('javascript:')
+    expect(html).toContain('href="/1028#abstract"')
+    expect(html).toContain('href="https://tempo.xyz"')
+    expect(html).toContain('ondine-flowchart')
+    expect(html).toContain('class="shiki')
+  })
 })

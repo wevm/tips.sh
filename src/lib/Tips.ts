@@ -81,3 +81,18 @@ export function parseAuthors(content: string): string {
   const fm = parseFrontmatter(content)
   return fm.authors ?? ''
 }
+
+/** Hex SHA-256 of a string. */
+export async function sha256(content: string): Promise<string> {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(content))
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** The URL slug of an explainer's topic, such as `configurable-accounts`. */
+export function slug(topic: string) {
+  return topic
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80)
+}
