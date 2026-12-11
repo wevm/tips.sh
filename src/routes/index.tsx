@@ -150,11 +150,9 @@ function SearchBox({
 }
 
 function SearchResults({
-  query,
   results,
   activeIndex,
 }: {
-  query: string
   results: SearchTypes.Result[]
   activeIndex: number
 }) {
@@ -163,16 +161,6 @@ function SearchResults({
 
   return (
     <div style={{ marginTop: '1em' }} role="listbox">
-      <Link
-        to="/explain/$slug"
-        params={{ slug: slug(query) }}
-        role="option"
-        aria-selected={activeIndex === -1}
-        className="explain-button"
-      >
-        Explain “{query.trim()}” across all TIPs
-        <span aria-hidden="true">→</span>
-      </Link>
       {results.map((r, i) => (
         <Link
           key={r.number}
@@ -283,28 +271,36 @@ function TipsIndex() {
       </div>
 
       <div className="tip-body">
-        <SearchBox
-          value={query}
-          onChange={setQuery}
-          onArrow={(dir) => {
-            if (!results?.length) return
-            setActiveIndex((prev) => {
-              // -1 is the explain row above the results.
-              if (dir === 'down') return prev < results.length - 1 ? prev + 1 : -1
-              return prev > -1 ? prev - 1 : results.length - 1
-            })
-          }}
-          onCommit={() => {
-            if (results && activeIndex >= 0 && activeIndex < results.length) {
-              navigate({
-                to: '/$tipId',
-                params: { tipId: results[activeIndex].number },
+        <div className="search-row">
+          <SearchBox
+            value={query}
+            onChange={setQuery}
+            onArrow={(dir) => {
+              if (!results?.length) return
+              setActiveIndex((prev) => {
+                // -1 leaves the input selected, where Enter writes the explainer.
+                if (dir === 'down') return prev < results.length - 1 ? prev + 1 : -1
+                return prev > -1 ? prev - 1 : results.length - 1
               })
-            } else if (results?.length && slug(query)) {
-              navigate({ to: '/explain/$slug', params: { slug: slug(query) } })
-            }
-          }}
-        />
+            }}
+            onCommit={() => {
+              if (results && activeIndex >= 0 && activeIndex < results.length) {
+                navigate({
+                  to: '/$tipId',
+                  params: { tipId: results[activeIndex].number },
+                })
+              } else if (results?.length && slug(query)) {
+                navigate({ to: '/explain/$slug', params: { slug: slug(query) } })
+              }
+            }}
+          />
+          {slug(query) && (
+            <Link to="/explain/$slug" params={{ slug: slug(query) }} className="explain-button">
+              Explain across TIPs
+              <span aria-hidden="true">→</span>
+            </Link>
+          )}
+        </div>
 
         {isSearching ? (
           searching && !results ? (
@@ -317,7 +313,7 @@ function TipsIndex() {
               Searching…
             </p>
           ) : (
-            results && <SearchResults query={query} results={results} activeIndex={activeIndex} />
+            results && <SearchResults results={results} activeIndex={activeIndex} />
           )
         ) : (
           <div style={{ overflowX: 'auto' }}>
