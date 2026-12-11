@@ -19,8 +19,11 @@ export type Page = {
 type Row = Source & { content: string; pr_json: string }
 
 const model = 'claude-sonnet-5-5'
-// Bump when the prompt or the renderer changes, so every page is written again.
+// Bump when the prompt changes, so every page is written again.
 const version = 'v1'
+// Bump when the page's rendering changes, so saved pages are rendered again from their Markdown.
+const renderer = 'tempo-1'
+const options = { untrusted: true, diagrams: 'tempo' } as const
 const maxHits = 8
 const maxSources = 12
 const maxChars = 40_000
@@ -70,8 +73,15 @@ export async function read(db: D1Database, topic: string) {
     db
       .prepare('SELECT * FROM pages WHERE slug = ?')
       .bind(Tips.slug(topic))
-      .first<Omit<Page, 'sources'> & { sources: string; hash: string }>(),
+      .first<Omit<Page, 'sources'> & { sources: string; hash: string; renderer: string }>(),
   ])
+  if (row && row.renderer !== renderer) {
+    row.html = await Markdown.render(row.markdown, options)
+    await db
+      .prepare('UPDATE pages SET html = ?, renderer = ? WHERE slug = ?')
+      .bind(row.html, renderer, row.slug)
+      .run()
+  }
   const page = row ? { ...row, sources: JSON.parse(row.sources) as Source[] } : null
   return { found, digest, page, fresh: row?.hash === digest }
 }
@@ -113,7 +123,7 @@ export async function write(env: Env, topic: string) {
     slug: Tips.slug(topic),
     title: heading?.[1]?.trim() ?? topic,
     markdown,
-    html: await Markdown.render(markdown, { untrusted: true }),
+    html: await Markdown.render(markdown, options),
     sources: found.map(({ number, title, status, pr_json }) => ({
       number,
       title,
@@ -121,7 +131,7 @@ export async function write(env: Env, topic: string) {
     })),
   }
   await env.DB.prepare(
-    'INSERT OR REPLACE INTO pages (slug, title, markdown, html, sources, hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    'INSERT OR REPLACE INTO pages (slug, title, markdown, html, sources, hash, renderer, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
   )
     .bind(
       next.slug,
@@ -130,6 +140,7 @@ export async function write(env: Env, topic: string) {
       next.html,
       JSON.stringify(next.sources),
       digest,
+      renderer,
       Date.now(),
     )
     .run()

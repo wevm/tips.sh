@@ -5,5 +5,6 @@ CREATE TABLE IF NOT EXISTS pages (
   html TEXT NOT NULL,
   sources TEXT NOT NULL,
   hash TEXT NOT NULL,
+  renderer TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );

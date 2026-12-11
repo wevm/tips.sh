@@ -168,14 +168,10 @@ function SearchResults({
         params={{ slug: slug(query) }}
         role="option"
         aria-selected={activeIndex === -1}
-        style={{
-          display: 'block',
-          padding: '0.8em 0.4em',
-          borderBottom: '0.5px solid var(--color-rule-light)',
-          background: activeIndex === -1 ? 'var(--color-code-bg)' : 'transparent',
-        }}
+        className="explain-button"
       >
-        Explain “{query.trim()}” across all TIPs →
+        Explain “{query.trim()}” across all TIPs
+        <span aria-hidden="true">→</span>
       </Link>
       {results.map((r, i) => (
         <Link

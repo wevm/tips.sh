@@ -41,7 +41,7 @@ function getHighlighter() {
   return highlighterPromise
 }
 
-function rehypeShiki() {
+function rehypeShiki(options: render.Options = {}) {
   return async (tree: import('hast').Root) => {
     const highlighter = await getHighlighter()
     const { visit } = await import('unist-util-visit')
@@ -64,7 +64,11 @@ function rehypeShiki() {
 
       if (lang.toLowerCase() === 'mermaid') {
         if (parent && typeof index === 'number') {
-          ;(parent.children as unknown[])[index] = renderMermaid(code, `mermaid-${++diagrams}-`)
+          ;(parent.children as unknown[])[index] = renderMermaid(
+            code,
+            `mermaid-${++diagrams}-`,
+            options.diagrams,
+          )
         }
         return
       }
@@ -104,15 +108,38 @@ function rehypeTipLinks(options: render.Options) {
   }
 }
 
+// Tempo's diagram style (Arsenal Diagrams): Pilat Book 500 at 14px on the #F5F5F5 canvas, nodes on
+// black 4% with black 10% outlines and radius 4, 1px #ADADAD connectors, Violet for the focus.
+// Set on the SVG itself so the zoom view keeps it.
+const tempoDiagram = [
+  '--ondine-bg:#f5f5f5',
+  '--ondine-fg:#000',
+  '--ondine-muted:rgb(0 0 0/56%)',
+  '--ondine-line:#adadad',
+  '--ondine-surface:#ebebeb',
+  '--ondine-surface-alt:rgb(126 89 228/8%)',
+  '--ondine-border:#dddddd',
+  '--ondine-accent:#7e59e4',
+  '--ondine-stroke:1px',
+  '--ondine-radius:4px',
+  "--ondine-font:'Pilat',ui-sans-serif,system-ui,sans-serif",
+].join(';')
+
 function renderMermaid(
   source: string,
   idPrefix: string,
+  style?: render.Options['diagrams'],
 ): ElementContent | { type: 'raw'; value: string } {
   try {
-    const { svg } = ondine.render(source, { idPrefix })
+    let { svg } = ondine.render(source, {
+      idPrefix,
+      ...(style === 'tempo' && { fontSize: 14, padding: 0 }),
+    })
+    if (style === 'tempo')
+      svg = svg.replace(/^(<svg[^>]*? style=")([^"]*)/, `$1${tempoDiagram};$2;font-weight:500`)
     return {
       type: 'raw',
-      value: `<div class="mermaid-rendered" title="Click to expand">${svg}</div>`,
+      value: `<div class="mermaid-rendered${style === 'tempo' ? ' mermaid-tempo' : ''}" title="Click to expand">${svg}</div>`,
     }
   } catch (error) {
     if (!(error instanceof RenderError)) throw error
@@ -214,7 +241,7 @@ export async function render(markdown: string, options: render.Options = {}): Pr
     // Untrusted Markdown drops its raw HTML. The diagrams and code that the plugins below emit stay.
     .use(remarkRehype, { allowDangerousHtml: !options.untrusted })
     .use(rehypeKatex)
-    .use(rehypeShiki)
+    .use(rehypeShiki, options)
     .use(rehypeHeadingIds)
     .use(rehypeRaw)
     .use(rehypeTipLinks, options)
@@ -228,5 +255,7 @@ export declare namespace render {
   type Options = {
     /** Whether the Markdown comes from a model, so its raw HTML and script links are dropped. */
     untrusted?: boolean | undefined
+    /** The diagram style: the site's monochrome default, or Tempo's. */
+    diagrams?: 'default' | 'tempo' | undefined
   }
 }
