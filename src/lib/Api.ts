@@ -36,7 +36,7 @@ export type Tip = {
   /** Where the text comes from: `main` of tempoxyz/tempo, or an open pull request. */
   source:
     | { type: 'main'; url: string }
-    | { type: 'pull'; number: number; url: string; branch: string }
+    | { type: 'pull'; number: number; url: string; branch: string; repository: string }
 }
 
 /** A TIP with its Markdown body and the other versions of the same TIP. */
@@ -76,7 +76,7 @@ export async function handle(
     return json(request, { tips: rows.results.map((row) => summary(row, options)) })
   }
 
-  const match = url.pathname.match(/^\/api\/tips\/(?:tip-)?([a-z0-9-]+)$/i)
+  const match = url.pathname.match(/^\/api\/tips\/(?:tip-(?=\d))?([a-z0-9-]+)$/i)
   if (!match) return error(404, 'No such endpoint. Use /api/tips or /api/tips/:id.')
 
   const id = match[1].toLowerCase()
@@ -119,7 +119,13 @@ export function summary(row: Row, options: summary.Options): Tip {
     createdAt: row.created_at,
     url: `${options.baseUrl}/${row.number}`,
     source: pr
-      ? { type: 'pull', number: pr.number, url: pr.url, branch: pr.branch }
+      ? {
+          type: 'pull',
+          number: pr.number,
+          url: pr.url,
+          branch: pr.branch,
+          repository: pr.repo ?? repository,
+        }
       : { type: 'main', url: `https://github.com/${repository}/blob/main/tips/${row.filename}` },
   }
 }
@@ -134,6 +140,7 @@ export declare namespace summary {
 /** Returns a TIP row with its Markdown body and its other versions. */
 export function detail(row: Row, options: detail.Options): Detail {
   const pr = row.pr_json ? (JSON.parse(row.pr_json) as Tips.PrInfo) : undefined
+  const repo = pr?.repo ?? repository
   const ref = pr ? pr.branch : 'main'
   const body = row.content
     .replace(/^---\n[\s\S]*?\n---\n*/, '')
@@ -144,8 +151,8 @@ export function detail(row: Row, options: detail.Options): Detail {
     ...summary(row, options),
     markdown: absolute(body, {
       baseUrl: options.baseUrl,
-      files: `https://github.com/${repository}/blob/${ref}/tips/`,
-      images: `https://raw.githubusercontent.com/${repository}/${ref}/tips/`,
+      files: `https://github.com/${repo}/blob/${ref}/tips/`,
+      images: `https://raw.githubusercontent.com/${repo}/${ref}/tips/`,
     }),
     versions: options.versions
       .filter((entry) => entry.number !== row.number)
@@ -166,6 +173,7 @@ export declare namespace detail {
  * Fenced code blocks stay as they are.
  */
 export function absolute(markdown: string, options: absolute.Options): string {
+  const images = imageLabels(markdown)
   let fenced = false
   return markdown
     .split('\n')
@@ -182,9 +190,9 @@ export function absolute(markdown: string, options: absolute.Options): string {
             `${bang}${open}${resolve(target, { ...options, image: bang === '!' })}`,
         )
         .replace(
-          /^(\s*\[[^\]]+\]:\s*<?)(\S+?)(>?(?:\s|$))/,
-          (_, open: string, target: string, close: string) =>
-            `${open}${resolve(target, { ...options, image: false })}${close}`,
+          /^(\s*\[([^\]]+)\]:\s*<?)(\S+?)(>?(?:\s|$))/,
+          (_, open: string, label: string, target: string, close: string) =>
+            `${open}${resolve(target, { ...options, image: images.has(label.toLowerCase()) })}${close}`,
         )
         .replace(
           /\b(href|src)="([^"]+)"/g,
@@ -204,6 +212,15 @@ export declare namespace absolute {
     /** The URL that relative images resolve against. */
     images: string
   }
+}
+
+// The labels of reference definitions that an image uses, as in `![Flow][flow]` or `![flow]`.
+function imageLabels(markdown: string) {
+  const labels = new Set<string>()
+  const text = markdown.replace(/^\s*(```|~~~)[\s\S]*?^\s*\1.*$/gm, '')
+  for (const match of text.matchAll(/!\[([^\]]*)\](?:\[([^\]]*)\])?(?!\()/g))
+    labels.add((match[2] || match[1]).toLowerCase())
+  return labels
 }
 
 function resolve(target: string, options: absolute.Options & { image: boolean }) {

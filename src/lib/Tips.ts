@@ -29,6 +29,8 @@ export type PrInfo = {
   number: number
   url: string
   branch: string
+  /** The repository of the PR's head branch, such as a fork. Absent in rows synced before it existed. */
+  repo?: string | undefined
 }
 
 /** Parse YAML frontmatter into key-value pairs. */
