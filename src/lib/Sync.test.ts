@@ -428,4 +428,82 @@ describe('fetchAllTips', () => {
       globalThis.fetch = originalFetch
     }
   })
+
+  it('fails the sync instead of dropping proposals when the PR list errors', async () => {
+    const originalFetch = globalThis.fetch
+
+    globalThis.fetch = async (input) => {
+      const url = input instanceof Request ? input.url : input.toString()
+
+      if (url.includes('/git/trees/main?recursive=1')) return json({ tree: [] })
+      if (url.includes('/pulls?')) return new Response(null, { status: 403 })
+      throw new Error(`Unexpected request: ${url}`)
+    }
+
+    try {
+      await expect(fetchAllTips()).rejects.toThrow('GitHub pulls API error: 403')
+    } finally {
+      globalThis.fetch = originalFetch
+    }
+  })
+
+  it('keeps cached proposals when a PR inspection fails', async () => {
+    const originalFetch = globalThis.fetch
+    const cache = new Map<string, string>()
+    const kv = {
+      async get(key: string, type?: string) {
+        const value = cache.get(key)
+        if (!value) return null
+        return type === 'json' ? JSON.parse(value) : value
+      },
+      async put(key: string, value: string) {
+        cache.set(key, value)
+      },
+    } as unknown as KVNamespace
+    let headSha = 'sha-1'
+    let filesFail = false
+
+    globalThis.fetch = async (input) => {
+      const url = input instanceof Request ? input.url : input.toString()
+
+      if (url.includes('/git/trees/main?recursive=1')) return json({ tree: [] })
+      if (url.includes('/pulls?')) {
+        return json([
+          {
+            number: 8860,
+            title: 'docs(tip-1161): access key policy contracts',
+            body: null,
+            html_url: 'https://github.com/tempoxyz/tempo/pull/8860',
+            created_at: '2026-11-01T00:00:00Z',
+            head: { ref: 'tip/1161', repo: { full_name: 'tempoxyz/tempo' }, sha: headSha },
+          },
+        ])
+      }
+      if (url.includes('/pulls/8860/files?')) {
+        if (filesFail) return new Response(null, { status: 403 })
+        return json([{ filename: 'tips/tip-1161.md', status: 'added' }])
+      }
+      if (url.startsWith('https://raw.githubusercontent.com/')) {
+        return new Response('# TIP-1161: Access Key Policy Contracts\n')
+      }
+      throw new Error(`Unexpected request: ${url}`)
+    }
+
+    try {
+      expect((await fetchAllTips(undefined, kv))?.map((tip) => tip.number)).toEqual(['1161'])
+      headSha = 'sha-2'
+      filesFail = true
+      expect((await fetchAllTips(undefined, kv))?.map((tip) => tip.number)).toEqual(['1161'])
+
+      // A fresh inspection whose cache write fails keeps only the fresh rows.
+      headSha = 'sha-3'
+      filesFail = false
+      kv.put = async () => {
+        throw new Error('KV unavailable')
+      }
+      expect((await fetchAllTips(undefined, kv))?.map((tip) => tip.number)).toEqual(['1161'])
+    } finally {
+      globalThis.fetch = originalFetch
+    }
+  })
 })

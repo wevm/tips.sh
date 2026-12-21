@@ -71,7 +71,7 @@ export const get = createServerFn({ method: 'POST' })
         pr_json: string
         created_at: string
       }>()
-    if (!row) throw new Error(`TIP ${tipId} not found`)
+    if (!row) return null
 
     const contentHash = await sha256(row.content)
     // Bump suffix when the markdown renderer output changes (e.g., new
