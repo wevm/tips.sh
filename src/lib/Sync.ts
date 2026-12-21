@@ -115,7 +115,7 @@ const mergedCacheBatchSize = 15
 const prCacheTtl = 7 * 24 * 60 * 60
 const prFilesPageSize = 10
 // Bump when PR discovery or content identity changes so stale entries are re-evaluated.
-const prCacheVersion = 4
+const prCacheVersion = 5
 
 function parseTipRow(content: string, filename: string, prJson: string, createdAt: string): TipRow {
   const { number, title } = Tips.parseTitle(content)
@@ -225,6 +225,7 @@ async function fetchPrTips(githubFetch: GithubFetch, kv?: KVNamespace): Promise<
               number: pr.number,
               url: pr.html_url,
               branch: pr.head.ref,
+              repo: headRepo,
             }),
             pr.created_at?.slice(0, 10) || new Date().toISOString().slice(0, 10),
           ),

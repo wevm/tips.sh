@@ -118,7 +118,7 @@ describe('fetchAllTips', () => {
       expect(apiRequests.some(({ url }) => url.includes('/pulls/1/files?per_page=10&page=5'))).toBe(
         true,
       )
-      expect(cache.has('tips:pr:v4:1')).toBe(true)
+      expect(cache.has('tips:pr:v5:1')).toBe(true)
 
       apiRequests.length = 0
       const unchanged = await fetchAllTips('expired-token', kv)
@@ -218,12 +218,12 @@ describe('fetchAllTips', () => {
 
     try {
       expect(await fetchAllTips(undefined, kv)).toEqual([])
-      expect(cache.has('tips:pr:v4:8141')).toBe(false)
+      expect(cache.has('tips:pr:v5:8141')).toBe(false)
 
       fail = false
       const tips = await fetchAllTips(undefined, kv)
       expect(tips?.map((tip) => tip.content)).toEqual([latestContent])
-      expect(JSON.parse(cache.get('tips:pr:v4:8141')!).sha).toBe('latest-head-sha')
+      expect(JSON.parse(cache.get('tips:pr:v5:8141')!).sha).toBe('latest-head-sha')
       expect(requests.some((url) => url.includes('/tip/1134/'))).toBe(false)
     } finally {
       globalThis.fetch = originalFetch
@@ -294,7 +294,7 @@ describe('fetchAllTips', () => {
       const tips = await fetchAllTips(undefined, kv)
       expect(tips?.map((tip) => tip.number)).toEqual(['1107', '1108', '1109'])
       expect(tips?.map((tip) => JSON.parse(tip.prJson).number)).toEqual([7510, 7510, 7510])
-      expect(JSON.parse(cache.get('tips:pr:v4:7510')!).rows).toHaveLength(3)
+      expect(JSON.parse(cache.get('tips:pr:v5:7510')!).rows).toHaveLength(3)
       requests.length = 0
       expect(await fetchAllTips(undefined, kv)).toEqual(tips)
       expect(requests).toHaveLength(2)
