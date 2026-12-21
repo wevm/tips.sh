@@ -2,7 +2,7 @@
 
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
-import type { Summary, Detail } from './Tips'
+import { sha256, type Summary, type Detail } from './Tips'
 import * as Markdown from './Markdown'
 
 async function db() {
@@ -13,12 +13,6 @@ async function db() {
 async function kv() {
   const { env } = await import('cloudflare:workers')
   return env.TIPS_KV
-}
-
-async function sha256(content: string): Promise<string> {
-  const data = new TextEncoder().encode(content)
-  const hash = await crypto.subtle.digest('SHA-256', data)
-  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 /** List all TIPs ordered by number. */
