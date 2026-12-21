@@ -1,12 +1,16 @@
-type ZoomContent = { kind: 'svg'; svg: string }
+type ZoomContent = { kind: 'svg'; svg: string; returnFocus?: HTMLElement | null }
 
 export function openZoom(content: ZoomContent) {
   document.querySelector('.zoom-overlay')?.remove()
+  const opener =
+    content.returnFocus ??
+    (document.activeElement instanceof HTMLElement ? document.activeElement : null)
 
   const overlay = document.createElement('div')
   overlay.className = 'zoom-overlay'
   overlay.setAttribute('role', 'dialog')
   overlay.setAttribute('aria-modal', 'true')
+  overlay.setAttribute('aria-label', 'Diagram')
   overlay.tabIndex = -1
 
   const stage = document.createElement('div')
@@ -28,8 +32,10 @@ export function openZoom(content: ZoomContent) {
   }
 
   const close = document.createElement('button')
+  close.type = 'button'
   close.className = 'zoom-close'
   close.setAttribute('aria-label', 'Close')
+  // The stylesheet hides the letter and draws the close icon.
   close.textContent = 'x'
 
   stage.appendChild(inner)
@@ -48,15 +54,30 @@ export function openZoom(content: ZoomContent) {
   const previousOverflow = document.body.style.overflow
   document.body.style.overflow = 'hidden'
 
+  let closing = false
   const teardown = () => {
+    if (closing) return
+    closing = true
     document.body.style.overflow = previousOverflow
     document.removeEventListener('keydown', onKeyDown)
-    overlay.remove()
+    // The page couldn't scroll while the viewer was open, so focus goes back without moving it.
+    opener?.focus({ preventScroll: true })
+    // Fade out on the surface-out role, then leave the page.
+    overlay.dataset.closing = ''
+    const remove = () => overlay.remove()
+    overlay.addEventListener('animationend', (e) => {
+      if (e.target === overlay) remove()
+    })
+    setTimeout(remove, 400)
   }
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Escape') teardown()
-    else if (e.key === '0') {
+    else if (e.key === 'Tab') {
+      // The dialog's one control keeps focus while it's open.
+      e.preventDefault()
+      close.focus()
+    } else if (e.key === '0') {
       scale = 1
       tx = 0
       ty = 0
@@ -124,5 +145,5 @@ export function openZoom(content: ZoomContent) {
   stage.addEventListener('pointerup', endDrag)
   stage.addEventListener('pointercancel', endDrag)
 
-  overlay.focus()
+  close.focus()
 }

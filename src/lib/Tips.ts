@@ -6,6 +6,7 @@ export type Summary = {
   title: string
   filename: string
   status: string
+  createdAt: string
   pr?: PrInfo | undefined
 }
 

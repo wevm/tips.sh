@@ -27,7 +27,7 @@ export const list = createServerFn().handler(async () => {
     await db()
   )
     .prepare(
-      `SELECT number, title, status, filename, pr_json FROM tips ORDER BY CASE WHEN number GLOB '[0-9]*' THEN 0 ELSE 1 END, CAST(number AS INTEGER)`,
+      `SELECT number, title, status, filename, pr_json, created_at FROM tips ORDER BY CASE WHEN number GLOB '[0-9]*' THEN 0 ELSE 1 END, CAST(number AS INTEGER)`,
     )
     .all<{
       number: string
@@ -35,6 +35,7 @@ export const list = createServerFn().handler(async () => {
       status: string
       filename: string
       pr_json: string
+      created_at: string | null
     }>()
   return rows.results.map(
     (r) =>
@@ -43,6 +44,7 @@ export const list = createServerFn().handler(async () => {
         title: r.title,
         filename: r.filename,
         status: r.status,
+        createdAt: r.created_at ?? '',
         pr: r.pr_json ? JSON.parse(r.pr_json) : undefined,
       }) satisfies Summary,
   )
@@ -76,7 +78,7 @@ export const get = createServerFn({ method: 'POST' })
     const contentHash = await sha256(row.content)
     // Bump suffix when the markdown renderer output changes (e.g., new
     // heading anchors) so cached HTML is invalidated.
-    const cacheKey = `tip:html:${row.number}:${contentHash}:v5`
+    const cacheKey = `tip:html:${row.number}:${contentHash}:v10`
     const kvStore = await kv()
 
     let html = await kvStore.get(cacheKey)

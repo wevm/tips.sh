@@ -1,10 +1,13 @@
-import { useState, useRef, useEffect } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQueryState, parseAsString } from 'nuqs'
 import * as Tips from '#/lib/Tips.fns'
 import * as Search from '#/lib/Search.fns'
 import * as Config from '#/lib/Config'
+import { SearchIcon } from '#/lib/Brand'
+import { Status, TipNumber, TipRefs, compareStatus, statusOf, type Tone } from '#/lib/Status'
 import type * as SearchTypes from '#/lib/Search'
+import type * as TipTypes from '#/lib/Tips'
 
 export const Route = createFileRoute('/')({
   loader: () => Tips.list(),
@@ -45,52 +48,21 @@ export const Route = createFileRoute('/')({
   component: TipsIndex,
 })
 
-function TipNumber({ value, prUrl }: { value: string; prUrl?: string }) {
-  const match = value.match(/^(.+)-(\d+)$/)
-  if (!match || !/\d/.test(match[1])) return <>{value}</>
-  const base = match[1]
-  const sup = match[2]
-  return (
-    <>
-      {base}
-      {prUrl ? (
-        <sup style={{ fontSize: '0.7em', color: 'var(--color-link)', textDecoration: 'none' }}>
-          {sup}
-        </sup>
-      ) : (
-        <sup
-          style={{ fontSize: '0.7em', color: 'var(--color-text-muted)', textDecoration: 'none' }}
-        >
-          {sup}
-        </sup>
-      )}
-    </>
-  )
-}
+const listId = 'tip-list'
 
-function StatusBadge({ status, isPr }: { status: string; isPr?: boolean }) {
-  if (isPr) {
-    return (
-      <span className="tip-status-badge" data-status="proposed">
-        Proposed
-      </span>
-    )
-  }
-  const normalized = status.toLowerCase().replace(/\s+/g, '-')
-  return (
-    <span className="tip-status-badge" data-status={normalized}>
-      {status}
-    </span>
-  )
+function rowId(number: string) {
+  return `tip-row-${number}`
 }
 
 function SearchBox({
   value,
+  activeId,
   onChange,
   onArrow,
   onCommit,
 }: {
   value: string
+  activeId?: string
   onChange: (v: string) => void
   onArrow?: (direction: 'up' | 'down') => void
   onCommit?: () => void
@@ -115,230 +87,397 @@ function SearchBox({
   }, [onChange])
 
   return (
-    <input
-      ref={inputRef}
-      type="text"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === 'ArrowDown') {
-          e.preventDefault()
-          onArrow?.('down')
-        } else if (e.key === 'ArrowUp') {
-          e.preventDefault()
-          onArrow?.('up')
-        } else if (e.key === 'Enter') {
-          e.preventDefault()
-          onCommit?.()
-        }
-      }}
-      placeholder="Search TIPs… (press /)"
-      style={{
-        fontFamily: 'var(--font-serif)',
-        fontSize: '0.92em',
-        padding: '0.2em 0.7em',
-        border: '1px solid var(--color-rule-light)',
-        borderRadius: '3px',
-        background: 'var(--color-bg)',
-        color: 'var(--color-text)',
-        width: '16rem',
-        outline: 'none',
-      }}
-    />
+    <div className="field" role="search">
+      <label className="search">
+        <SearchIcon />
+        <input
+          ref={inputRef}
+          id="tip-search"
+          className="search-input"
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown') {
+              e.preventDefault()
+              onArrow?.('down')
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault()
+              onArrow?.('up')
+            } else if (e.key === 'Enter') {
+              e.preventDefault()
+              onCommit?.()
+            }
+          }}
+          placeholder="Search TIPs"
+          aria-label="Search TIPs"
+          aria-controls={listId}
+          aria-activedescendant={activeId}
+          aria-keyshortcuts="/"
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </label>
+    </div>
   )
 }
 
-function SearchResults({ results, activeIndex }: { results: SearchTypes.Result[]; activeIndex: number }) {
-  if (results.length === 0)
-    return <p style={{ color: 'var(--color-text-muted)', marginTop: '1.5em' }}>No results found.</p>
+type Filter = { key: string; label: string; count: number; tone: Tone }
+
+/** A Tab's count. One that changed after the page loaded swaps in; the flag is fixed when it mounts. */
+function FilterCount({ value, swap }: { value: number; swap: boolean }) {
+  const [swapped] = useState(swap)
+  return (
+    <span className="filter-count" data-swap={swapped || undefined}>
+      {value}
+    </span>
+  )
+}
+
+/**
+ * The status filters: one centred, wrapping line of plain words with their
+ * counts, All first. The selected one reads in black.
+ */
+function Filters({
+  filters,
+  value,
+  total,
+  onChange,
+}: {
+  filters: Filter[]
+  value: string
+  total: number
+  onChange: (key: string) => void
+}) {
+  const previous = useRef<Map<string, number> | null>(null)
+  useEffect(() => {
+    previous.current = new Map(filters.map((f) => [f.key, f.count]))
+  })
 
   return (
-    <div style={{ marginTop: '1em' }} role="listbox">
-      {results.map((r, i) => (
-        <Link
-          key={r.number}
-          to="/$tipId"
-          params={{ tipId: r.number }}
-          role="option"
-          aria-selected={i === activeIndex}
-          ref={(el) => {
-            if (i === activeIndex && el) el.scrollIntoView({ block: 'nearest' })
-          }}
-          style={{
-            display: 'block',
-            textDecoration: 'none',
-            color: 'inherit',
-            padding: '0.8em 0.4em',
-            borderBottom: '0.5px solid var(--color-rule-light)',
-            background: i === activeIndex ? 'var(--color-code-bg)' : 'transparent',
-            borderRadius: i === activeIndex ? '3px' : undefined,
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'baseline',
-              gap: '0.4em 0.6em',
-              marginBottom: '0.3em',
+    <div className="filters" role="group" aria-label="Filter by status">
+      <button
+        type="button"
+        className="filter"
+        aria-pressed={value === ''}
+        aria-controls={listId}
+        onClick={() => onChange('')}
+      >
+        All <FilterCount key={total} value={total} swap={false} />
+      </button>
+      {filters.map((f) => {
+        const pressed = value === f.key
+        const empty = f.count === 0 && !pressed
+        const before = previous.current?.get(f.key)
+        return (
+          <button
+            key={f.key}
+            type="button"
+            className="filter"
+            aria-pressed={pressed}
+            aria-controls={listId}
+            aria-disabled={empty || undefined}
+            onClick={() => {
+              if (!empty) onChange(pressed ? '' : f.key)
             }}
           >
-            <span
-              style={{
-                fontFamily: 'var(--font-serif)',
-                color: 'var(--color-text-muted)',
-                fontSize: '0.85em',
-                flexShrink: 0,
-              }}
-            >
-              TIP-
-              <TipNumber value={r.number} />
-            </span>
-            <span style={{ fontWeight: 700, minWidth: 0 }}>{r.title}</span>
-            <span style={{ marginLeft: 'auto', flexShrink: 0 }}>
-              <StatusBadge status={r.status} />
-            </span>
-          </div>
-          {r.snippet && (
-            <p
-              style={{
-                fontSize: '0.88em',
-                color: 'var(--color-text-muted)',
-                margin: 0,
-                lineHeight: 1.5,
-                textAlign: 'left',
-              }}
-              dangerouslySetInnerHTML={{ __html: r.snippet }}
+            {f.label}{' '}
+            <FilterCount
+              key={f.count}
+              value={f.count}
+              swap={before !== undefined && before !== f.count}
             />
-          )}
-        </Link>
-      ))}
+          </button>
+        )
+      })}
     </div>
   )
+}
+
+function TipRow({
+  number,
+  title,
+  status,
+  isPr,
+  snippet,
+  active,
+}: {
+  number: string
+  title: string
+  status: string
+  isPr?: boolean
+  snippet?: string
+  active?: boolean
+}) {
+  return (
+    <Link
+      to="/$tipId"
+      params={{ tipId: number }}
+      id={rowId(number)}
+      className="tip-row"
+      data-active={active || undefined}
+      ref={(el) => {
+        if (active && el) el.scrollIntoView({ block: 'nearest' })
+      }}
+    >
+      <span className="tip-row-number">
+        <TipNumber value={number} />
+      </span>
+      <span className="tip-row-title">
+        <TipRefs text={title} />
+      </span>
+      <span className="tip-row-status">
+        <Status status={status} isPr={isPr} />
+      </span>
+      {snippet && (
+        <p className="tip-row-snippet" dangerouslySetInnerHTML={{ __html: snippetHtml(snippet) }} />
+      )}
+    </Link>
+  )
+}
+
+/**
+ * A snippet with each TIP reference kept on one line, including one the
+ * search marked in part (TIP-<mark>20</mark>), so the marks stay balanced
+ * inside the span.
+ */
+const snippetReference =
+  /(?:<mark>TIP<\/mark>|TIP)-(?:<mark>\d+<\/mark>|\d+)(?:-(?:<mark>\d+<\/mark>|\d+))?/g
+
+function snippetHtml(snippet: string) {
+  return snippet.replace(snippetReference, '<span class="tip-ref">$&</span>')
+}
+
+/** The list. Its entering motion is decided once, when it mounts, so only a new set of rows rises in. */
+function TipList({
+  rows,
+  entering,
+  activeIndex,
+}: {
+  rows: Row[]
+  entering: boolean
+  activeIndex: number
+}) {
+  const [rise] = useState(entering)
+  return (
+    <ul className="tip-list" data-entering={rise || undefined}>
+      {rows.map((row, i) => (
+        <li key={row.number} style={{ '--i': Math.min(i, 7) } as CSSProperties}>
+          <TipRow
+            number={row.number}
+            title={row.title}
+            status={row.status}
+            isPr={row.isPr}
+            snippet={row.snippet}
+            active={i === activeIndex}
+          />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+type Row = {
+  number: string
+  title: string
+  status: string
+  isPr: boolean
+  createdAt?: string
+  snippet?: string
 }
 
 function TipsIndex() {
   const tips = Route.useLoaderData()
   const [query, setQuery] = useQueryState('q', parseAsString.withDefault(''))
+  const [status, setStatus] = useQueryState('status', parseAsString.withDefault(''))
   const [results, setResults] = useState<SearchTypes.Result[] | null>(null)
+  // The query the current results answer; the list remounts when it changes.
+  const [resultsFor, setResultsFor] = useState('')
   const [searching, setSearching] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null)
+  const latestRequest = useRef(0)
+  const painted = useRef(false)
   const navigate = Route.useNavigate()
 
-  const isSearching = query.length > 0
+  const trimmed = query.trim()
+  const isSearching = trimmed.length > 0
 
   useEffect(() => {
-    if (!query.trim()) {
+    painted.current = true
+  }, [])
+
+  const byNumber = useMemo(() => new Map(tips.map((t) => [t.number, t])), [tips])
+
+  // Search results carry no PR, so their status comes from the list.
+  const resultRows = useMemo<Row[]>(
+    () =>
+      (results ?? []).map((r) => {
+        const tip = byNumber.get(r.number)
+        return {
+          number: r.number,
+          title: r.title,
+          status: tip?.status ?? r.status,
+          isPr: !!tip?.pr,
+          createdAt: tip?.createdAt,
+          snippet: r.snippet,
+        }
+      }),
+    [results, byNumber],
+  )
+
+  const tipRows = useMemo<Row[]>(
+    () =>
+      tips.map((t: TipTypes.Summary) => ({
+        number: t.number,
+        title: t.title,
+        status: t.status,
+        isPr: !!t.pr,
+        createdAt: t.createdAt,
+      })),
+    [tips],
+  )
+
+  // Every status keeps its Tab; while searching, the counts follow the results.
+  const filters = useMemo(() => {
+    const counts = new Map<string, Filter>()
+    for (const tip of tips) {
+      const info = statusOf(tip.status, !!tip.pr)
+      if (!counts.has(info.key))
+        counts.set(info.key, { key: info.key, label: info.label, count: 0, tone: info.tone })
+    }
+    const source = isSearching && results ? resultRows : tipRows
+    for (const row of source) {
+      const info = statusOf(row.status, row.isPr)
+      const entry = counts.get(info.key) ?? {
+        key: info.key,
+        label: info.label,
+        count: 0,
+        tone: info.tone,
+      }
+      entry.count += 1
+      counts.set(info.key, entry)
+    }
+    return [...counts.values()].sort((a, b) => compareStatus(a.key, b.key))
+  }, [tips, tipRows, resultRows, isSearching, results])
+
+  // A ?status= key no Tab shows (unknown, or a status only open PRs carry) filters nothing.
+  const activeStatus = filters.some((f) => f.key === status) ? status : ''
+  const matches = (row: Row) => !activeStatus || statusOf(row.status, row.isPr).key === activeStatus
+  const visibleTips = tipRows.filter(matches)
+  const visibleResults = resultRows.filter(matches)
+
+  useEffect(() => {
+    if (!trimmed) {
+      latestRequest.current += 1
       setResults(null)
+      setResultsFor('')
+      setSearching(false)
       return
     }
 
     if (debounceRef.current) clearTimeout(debounceRef.current)
     debounceRef.current = setTimeout(async () => {
+      // Only the newest request may set the results.
+      const request = ++latestRequest.current
       setSearching(true)
       try {
-        const r = await Search.query({ data: query })
+        const r = await Search.query({ data: trimmed })
+        if (request !== latestRequest.current) return
         setResults(r)
+        setResultsFor(trimmed)
         setActiveIndex(-1)
       } catch {
+        if (request !== latestRequest.current) return
         setResults([])
+        setResultsFor(trimmed)
       } finally {
-        setSearching(false)
+        if (request === latestRequest.current) setSearching(false)
       }
     }, 200)
 
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current)
     }
-  }, [query])
+  }, [trimmed])
+
+  const rows = isSearching ? visibleResults : visibleTips
+  const pending = isSearching && !results
+
+  const announcement = isSearching
+    ? pending || searching
+      ? 'Searching…'
+      : visibleResults.length === 0
+        ? 'No results found.'
+        : `${visibleResults.length} ${visibleResults.length === 1 ? 'result' : 'results'}`
+    : `${visibleTips.length} ${visibleTips.length === 1 ? 'TIP' : 'TIPs'}`
+
+  const activeId =
+    isSearching && activeIndex >= 0 && activeIndex < visibleResults.length
+      ? rowId(visibleResults[activeIndex].number)
+      : undefined
+
+  const listKey = `${activeStatus}|${isSearching ? resultsFor : ''}`
 
   return (
-    <main className="tip-article">
-      <div className="tip-frontmatter">
-        <h1>Tempo Improvement Proposals</h1>
-        <p>
+    <main className="index" id="content">
+      <header className="index-lead">
+        <h1 className="index-title">Tempo Improvement Proposals</h1>
+        <p className="index-subtitle">
           A collection of specifications defining protocol changes and enhancements to the Tempo
           blockchain.
         </p>
-      </div>
+      </header>
 
-      <div className="tip-body">
+      <div className="index-controls">
         <SearchBox
           value={query}
+          activeId={activeId}
           onChange={setQuery}
           onArrow={(dir) => {
-            if (!results?.length) return
+            if (!visibleResults.length) return
             setActiveIndex((prev) => {
-              if (dir === 'down') return prev < results.length - 1 ? prev + 1 : 0
-              return prev > 0 ? prev - 1 : results.length - 1
+              if (dir === 'down') return prev < visibleResults.length - 1 ? prev + 1 : 0
+              return prev > 0 ? prev - 1 : visibleResults.length - 1
             })
           }}
           onCommit={() => {
-            if (results && activeIndex >= 0 && activeIndex < results.length) {
+            if (activeIndex >= 0 && activeIndex < visibleResults.length) {
               navigate({
                 to: '/$tipId',
-                params: { tipId: results[activeIndex].number },
+                params: { tipId: visibleResults[activeIndex].number },
               })
             }
           }}
         />
-
-        {isSearching ? (
-          searching && !results ? (
-            <p
-              style={{
-                color: 'var(--color-text-muted)',
-                marginTop: '1.5em',
-              }}
-            >
-              Searching…
-            </p>
-          ) : (
-            results && <SearchResults results={results} activeIndex={activeIndex} />
-          )
-        ) : (
-          <div style={{ overflowX: 'auto' }}>
-          <table style={{ marginTop: '0.5em' }}>
-            <caption className="sr-only">List of Tempo Improvement Proposals</caption>
-            <thead>
-              <tr>
-                <th style={{ width: '5rem' }}>Number</th>
-                <th>Title</th>
-                <th style={{ width: '7rem', textAlign: 'right' }}>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tips.map((tip) => (
-                <tr key={tip.number}>
-                  <td>
-                    <Link
-                      to="/$tipId"
-                      params={{ tipId: tip.number }}
-                      style={{ fontFamily: 'var(--font-serif)' }}
-                    >
-                      <TipNumber value={tip.number} prUrl={tip.pr?.url} />
-                    </Link>
-                  </td>
-                  <td>
-                    <Link
-                      to="/$tipId"
-                      params={{ tipId: tip.number }}
-                      style={{ textDecoration: 'none', color: 'inherit' }}
-                    >
-                      {tip.title}
-                    </Link>
-                  </td>
-                  <td style={{ textAlign: 'right' }}>
-                    <StatusBadge status={tip.status} isPr={!!tip.pr} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
-        )}
+        <Filters
+          filters={filters}
+          value={activeStatus}
+          total={(isSearching && results ? resultRows : tipRows).length}
+          onChange={(key) => {
+            setStatus(key || null)
+            setActiveIndex(-1)
+          }}
+        />
       </div>
+
+      <section className="index-list" id={listId} aria-label="List of Tempo Improvement Proposals">
+        <p className="sr-only" aria-live="polite">
+          {announcement}
+        </p>
+        {pending ? (
+          <p className="tip-list-empty">Searching…</p>
+        ) : isSearching && rows.length === 0 ? (
+          <p className="tip-list-empty">No results found.</p>
+        ) : (
+          <TipList
+            key={listKey}
+            rows={rows}
+            entering={painted.current}
+            activeIndex={isSearching ? activeIndex : -1}
+          />
+        )}
+      </section>
     </main>
   )
 }
