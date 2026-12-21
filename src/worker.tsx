@@ -1,6 +1,7 @@
 import { createStartHandler, defaultStreamHandler } from '@tanstack/react-start/server'
 import { ImageResponse } from 'takumi-js/response'
 import wasmModule, { initSync, Renderer } from 'takumi-js/wasm'
+import * as Api from './lib/Api'
 import * as Config from './lib/Config'
 import { OgCard, OgIndex } from './lib/Og'
 // @ts-expect-error bytes import
@@ -24,6 +25,9 @@ const handler = createStartHandler(defaultStreamHandler)
 export default {
   async fetch(request: Request, env: Env) {
     const url = new URL(request.url)
+
+    const api = await Api.handle(request, { baseUrl: Config.baseUrl, db: env.DB })
+    if (api) return api
 
     // /og/index.png → index OG image
     if (url.pathname === '/og/index.png') {
